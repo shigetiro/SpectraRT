@@ -1,0 +1,57 @@
+﻿{
+	"spectrart.options.rt.header": "レイトレーシング",
+
+	"spectrart.options.rt.exposureMode": "露出",
+	"spectrart.options.rt.exposureMode.tooltip": "レイトレーシング画像をディスプレイの明るさにどう変換するかを設定します。自動はシーンの輝度に合わせて調整し、手動は露出値をそのまま使用します。",
+	"spectrart.options.rt.exposureMode.auto": "自動",
+	"spectrart.options.rt.exposureMode.manual": "手動",
+
+	"spectrart.options.rt.manualEv": "露出 EV",
+	"spectrart.options.rt.manualEv.tooltip": "露出補正を段数で指定します。手動では固定露出として使い、自動では自動露出を明るくまたは暗く補正します。",
+
+	"spectrart.options.rt.spp": "ピクセルあたりのサンプル数",
+	"spectrart.options.rt.spp.tooltip": "各フレームでピクセルごとに取得するパストレーシングサンプル数。高いほどきれいですが負荷が増えます。",
+
+	"spectrart.options.rt.maxBounces": "パスのバウンス数",
+	"spectrart.options.rt.maxBounces.tooltip": "最初のヒット後に行う二次パストレーシングバウンスの最大数。高いほど間接光を多く捉えますが、負荷も増えます。",
+
+	"spectrart.options.rt.entities": "レイトレーシング対象エンティティ",
+	"spectrart.options.rt.entities.tooltip": "エンティティとブロックエンティティをレイトレーシングシーンに含めます。",
+
+	"spectrart.options.rt.particles": "レイトレーシング対象パーティクル",
+	"spectrart.options.rt.particles.tooltip": "トレースされたシーン内で、パーティクルをカメラレイに沿ったビルボードとして描画します。",
+
+	"spectrart.options.rt.glow": "エンティティの発光アウトライン",
+	"spectrart.options.rt.glow.tooltip": "発光中のエンティティに、バニラの発光効果アウトライン（壁越し）を描画します。",
+
+	"spectrart.options.rt.waterWaves": "アニメーションする水",
+	"spectrart.options.rt.waterWaves.tooltip": "水面の法線をアニメーションさせ、動く波のハイライトを表示します。",
+
+	"spectrart.options.rt.hdr": "HDR 出力",
+	"spectrart.options.rt.hdr.tooltip": "ディスプレイが対応している場合、SDR ではなく HDR (ST.2084/PQ) で表示します。ゲームの再起動後に反映されます。",
+
+	"spectrart.options.rt.hdrPaperWhite": "HDR ペーパーホワイト",
+	"spectrart.options.rt.hdrPaperWhite.tooltip": "SDR 相当のシーン輝度を HDR ディスプレイ上で対応させる絶対輝度（nits）です。",
+
+	"spectrart.options.rt.hdrPeak": "HDR ピーク輝度",
+	"spectrart.options.rt.hdrPeak.tooltip": "ハイライトがロールオフする先の絶対輝度（nits）です。ディスプレイの HDR ピーク輝度に設定してください。",
+
+	"spectrart.options.rt.dlssQuality": "DLSS 品質",
+	"spectrart.options.rt.dlssQuality.tooltip": "DLSS Ray Reconstruction の品質モード。低品質モードは少ないピクセルをレンダリングしてより強くアップスケールするためフレームレートが高くなり、高品質モードはより多くのピクセルをレンダリングして鮮明になります。DLSS Ray Reconstruction が有効な場合のみ画像に影響します。",
+	"spectrart.options.rt.dlssQuality.3": "ウルトラパフォーマンス",
+	"spectrart.options.rt.dlssQuality.0": "パフォーマンス",
+	"spectrart.options.rt.dlssQuality.1": "バランス",
+	"spectrart.options.rt.dlssQuality.2": "クオリティ",
+	"spectrart.options.rt.dlssQuality.5": "DLAA",
+
+	"spectrart.options.rt.debugView": "デバッグ表示",
+	"spectrart.options.rt.debugView.tooltip": "最終画像の代わりに、レイトレーシングの中間バッファを可視化します。",
+	"spectrart.options.rt.debugView.0": "オフ",
+	"spectrart.options.rt.debugView.1": "法線",
+	"spectrart.options.rt.debugView.2": "アルベド",
+	"spectrart.options.rt.debugView.3": "深度",
+	"spectrart.options.rt.debugView.4": "粗さ",
+	"spectrart.options.rt.debugView.5": "モーション",
+	"spectrart.options.rt.debugView.6": "スペキュラー",
+	"spectrart.options.rt.debugView.7": "スペキュラーモーション"
+}

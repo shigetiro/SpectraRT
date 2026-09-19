@@ -1,0 +1,57 @@
+﻿{
+	"spectrart.options.rt.header": "光线追踪",
+
+	"spectrart.options.rt.exposureMode": "曝光",
+	"spectrart.options.rt.exposureMode.tooltip": "决定如何将光线追踪图像映射到显示亮度。自动会适应场景亮度；手动会直接使用曝光值。",
+	"spectrart.options.rt.exposureMode.auto": "自动",
+	"spectrart.options.rt.exposureMode.manual": "手动",
+
+	"spectrart.options.rt.manualEv": "曝光 EV",
+	"spectrart.options.rt.manualEv.tooltip": "以档位为单位的曝光补偿。手动模式下这是固定曝光；自动模式下会让自动曝光更亮或更暗。",
+
+	"spectrart.options.rt.spp": "每像素采样数",
+	"spectrart.options.rt.spp.tooltip": "每帧对每个像素进行的路径追踪采样数。数值越高画面越干净，但负载也越高。",
+
+	"spectrart.options.rt.maxBounces": "路径反弹",
+	"spectrart.options.rt.maxBounces.tooltip": "主命中之后的二级路径追踪反弹最大次数。数值越高能捕捉更多间接光，但成本也越高。",
+
+	"spectrart.options.rt.entities": "光追实体",
+	"spectrart.options.rt.entities.tooltip": "将实体和方块实体加入光追场景。",
+
+	"spectrart.options.rt.particles": "光追粒子",
+	"spectrart.options.rt.particles.tooltip": "在追踪场景中，将粒子绘制为面向相机射线的公告板。",
+
+	"spectrart.options.rt.glow": "实体发光轮廓",
+	"spectrart.options.rt.glow.tooltip": "为发光实体绘制原版发光效果轮廓（可穿墙显示）。",
+
+	"spectrart.options.rt.waterWaves": "动态水面",
+	"spectrart.options.rt.waterWaves.tooltip": "对水面法线进行动画处理，以显示移动波浪高光。",
+
+	"spectrart.options.rt.hdr": "HDR 输出",
+	"spectrart.options.rt.hdr.tooltip": "当显示器支持时，以 HDR (ST.2084/PQ) 而不是 SDR 显示。重启游戏后生效。",
+
+	"spectrart.options.rt.hdrPaperWhite": "HDR 纸白亮度",
+	"spectrart.options.rt.hdrPaperWhite.tooltip": "SDR 等效场景亮度在 HDR 显示器上映射到的绝对亮度（nits）。",
+
+	"spectrart.options.rt.hdrPeak": "HDR 峰值亮度",
+	"spectrart.options.rt.hdrPeak.tooltip": "高光回落目标的绝对亮度（nits）。请设为显示器的 HDR 峰值亮度。",
+
+	"spectrart.options.rt.dlssQuality": "DLSS 质量",
+	"spectrart.options.rt.dlssQuality.tooltip": "DLSS Ray Reconstruction 质量模式。较低质量模式会渲染更少像素并进行更激进的升频，以获得更高帧率；较高质量模式会渲染更多像素，以获得更清晰的图像。仅在启用 DLSS Ray Reconstruction 时影响画面。",
+	"spectrart.options.rt.dlssQuality.3": "超高性能",
+	"spectrart.options.rt.dlssQuality.0": "性能",
+	"spectrart.options.rt.dlssQuality.1": "平衡",
+	"spectrart.options.rt.dlssQuality.2": "质量",
+	"spectrart.options.rt.dlssQuality.5": "DLAA",
+
+	"spectrart.options.rt.debugView": "调试视图",
+	"spectrart.options.rt.debugView.tooltip": "显示光线追踪的中间缓冲区，而不是最终图像。",
+	"spectrart.options.rt.debugView.0": "关闭",
+	"spectrart.options.rt.debugView.1": "法线",
+	"spectrart.options.rt.debugView.2": "反照率",
+	"spectrart.options.rt.debugView.3": "深度",
+	"spectrart.options.rt.debugView.4": "粗糙度",
+	"spectrart.options.rt.debugView.5": "运动",
+	"spectrart.options.rt.debugView.6": "高光",
+	"spectrart.options.rt.debugView.7": "高光运动"
+}

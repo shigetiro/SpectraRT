@@ -1,0 +1,79 @@
+﻿{
+	"spectrart.options.rt.header": "Ray Tracing",
+
+	"spectrart.options.rt.renderTier": "Render Mode",
+	"spectrart.options.rt.renderTier.tooltip": "Select rendering fidelity: Vanilla + DLSS 2 (Max FPS, raster only), Hybrid Ray Tracing (Balanced 2x-4x FPS with RT shadows & reflections), or Full Path Tracing (Max visual quality).",
+	"spectrart.options.rt.renderTier.vanilla_raster": "Vanilla + DLSS",
+	"spectrart.options.rt.renderTier.hybrid_rt": "Hybrid Ray Tracing",
+	"spectrart.options.rt.renderTier.full_path_tracing": "Full Path Tracing",
+
+	"spectrart.options.rt.exposureMode": "Exposure",
+	"spectrart.options.rt.exposureMode.tooltip": "How the ray-traced image is mapped to display brightness. Auto adapts to scene luminance; Manual uses the exposure value directly.",
+	"spectrart.options.rt.exposureMode.auto": "Auto",
+	"spectrart.options.rt.exposureMode.manual": "Manual",
+
+	"spectrart.options.rt.manualEv": "Exposure EV",
+	"spectrart.options.rt.manualEv.tooltip": "Exposure compensation in stops. In Manual, this is the fixed exposure. In Auto, this biases the auto exposure brighter or darker.",
+
+	"spectrart.options.rt.gamma": "Gamma",
+	"spectrart.options.rt.gamma.tooltip": "Post-transform luminance gamma. Values below 1.00 brighten shadows and midtones while preserving black, white, and color ratios.",
+
+	"spectrart.options.rt.spp": "Samples Per Pixel",
+	"spectrart.options.rt.spp.tooltip": "Path-tracing samples taken per pixel each frame. Higher is cleaner but more demanding.",
+
+	"spectrart.options.rt.maxBounces": "Path Bounces",
+	"spectrart.options.rt.maxBounces.tooltip": "Maximum number of secondary path-tracing bounces after the primary hit. Higher captures more indirect light but costs more.",
+
+	"spectrart.options.rt.entities": "Ray-Traced Entities",
+	"spectrart.options.rt.entities.tooltip": "Include entities and block entities in the ray-traced scene.",
+
+	"spectrart.options.rt.particles": "Ray-Traced Particles",
+	"spectrart.options.rt.particles.tooltip": "Draw particles as camera-ray billboards inside the traced scene.",
+
+	"spectrart.options.rt.glow": "Entity Glow Outline",
+	"spectrart.options.rt.glow.tooltip": "Draw the vanilla Glowing-effect outline (through walls) around glowing entities.",
+
+	"spectrart.options.rt.waterWaves": "Animated Water",
+	"spectrart.options.rt.waterWaves.tooltip": "Animate water-surface normals for moving wave highlights.",
+
+	"spectrart.options.rt.hdr": "HDR Output",
+	"spectrart.options.rt.hdr.tooltip": "Recreate the swapchain for HDR (ST.2084/PQ) or native SDR output. Applied at the next frame boundary.",
+
+	"spectrart.options.rt.hdrUiBrightness": "HDR UI Brightness",
+	"spectrart.options.rt.hdrUiBrightness.tooltip": "Absolute brightness (in nits) assigned to SDR-authored UI on an HDR display.",
+
+	"spectrart.options.rt.hdrPeak": "HDR Peak Brightness",
+	"spectrart.options.rt.hdrPeak.tooltip": "Absolute brightness (in nits) highlights roll off toward. Set to your display's peak HDR brightness.",
+
+	"spectrart.options.rt.dlssQuality": "DLSS Quality",
+	"spectrart.options.rt.dlssQuality.tooltip": "DLSS Ray Reconstruction quality mode. Lower-quality modes render fewer pixels and upscale more aggressively for higher framerates; higher-quality modes render more pixels for a sharper image. Only affects the image when DLSS Ray Reconstruction is enabled.",
+	"spectrart.options.rt.dlssQuality.3": "Ultra Performance",
+	"spectrart.options.rt.dlssQuality.0": "Performance",
+	"spectrart.options.rt.dlssQuality.1": "Balanced",
+	"spectrart.options.rt.dlssQuality.2": "Quality",
+	"spectrart.options.rt.dlssQuality.5": "DLAA",
+
+	"spectrart.options.rt.debugView": "Debug View",
+	"spectrart.options.rt.debugView.tooltip": "Inspect ray-tracing buffers and exposure diagnostics after the normal frame has rendered.",
+	"spectrart.options.rt.debugView.0": "Off",
+	"spectrart.options.rt.debugView.1": "Normals",
+	"spectrart.options.rt.debugView.2": "Albedo",
+	"spectrart.options.rt.debugView.3": "Depth",
+	"spectrart.options.rt.debugView.4": "Roughness",
+	"spectrart.options.rt.debugView.5": "Motion",
+	"spectrart.options.rt.debugView.6": "Specular",
+	"spectrart.options.rt.debugView.7": "Specular Motion",
+	"spectrart.options.rt.debugView.8": "Exposure False Color",
+	"spectrart.options.rt.debugView.9": "Metering Weight",
+
+	"spectrart.options.rt.nebula": "Deep Space Nebula",
+	"spectrart.options.rt.nebula.tooltip": "Renders procedural deep-space interstellar nebulae with H-alpha and oxygen-III emission lines.",
+	"spectrart.options.rt.nebulaIntensity": "Nebula Brightness",
+	"spectrart.options.rt.nebulaIntensity.tooltip": "Luminance scaling of the night-sky nebulae.",
+	"spectrart.options.rt.aurora": "Aurora Borealis",
+	"spectrart.options.rt.aurora.tooltip": "Renders dynamic, waving green and magenta polar geomagnetic auroras across cold biomes.",
+	"spectrart.options.rt.auroraIntensity": "Aurora Intensity",
+	"spectrart.options.rt.auroraIntensity.tooltip": "Brightness of the Aurora Borealis curtains.",
+	"spectrart.options.rt.auroraSpeed": "Aurora Speed",
+	"spectrart.options.rt.auroraSpeed.tooltip": "Animation speed of the swaying atmospheric curtains."
+}

@@ -1,0 +1,57 @@
+﻿{
+	"spectrart.options.rt.header": "Lancer de rayons",
+
+	"spectrart.options.rt.exposureMode": "Exposition",
+	"spectrart.options.rt.exposureMode.tooltip": "Détermine comment l'image en lancer de rayons est convertie en luminosité d'affichage. Auto s'adapte à la luminance de la scène ; Manuel utilise directement la valeur d'exposition.",
+	"spectrart.options.rt.exposureMode.auto": "Auto",
+	"spectrart.options.rt.exposureMode.manual": "Manuel",
+
+	"spectrart.options.rt.manualEv": "Exposition EV",
+	"spectrart.options.rt.manualEv.tooltip": "Correction d'exposition en stops. En mode Manuel, c'est l'exposition fixe. En mode Auto, elle décale l'exposition automatique vers plus clair ou plus sombre.",
+
+	"spectrart.options.rt.spp": "Échantillons par pixel",
+	"spectrart.options.rt.spp.tooltip": "Échantillons de path tracing pris par pixel à chaque image. Une valeur plus élevée est plus propre, mais plus coûteuse.",
+
+	"spectrart.options.rt.maxBounces": "Rebonds de chemin",
+	"spectrart.options.rt.maxBounces.tooltip": "Nombre maximal de rebonds secondaires de path tracing après le premier impact. Une valeur plus élevée capture plus de lumière indirecte, mais coûte plus cher.",
+
+	"spectrart.options.rt.entities": "Entités en lancer de rayons",
+	"spectrart.options.rt.entities.tooltip": "Inclut les entités et entités de bloc dans la scène en lancer de rayons.",
+
+	"spectrart.options.rt.particles": "Particules en lancer de rayons",
+	"spectrart.options.rt.particles.tooltip": "Dessine les particules comme des billboards alignés sur les rayons de caméra dans la scène tracée.",
+
+	"spectrart.options.rt.glow": "Contour lumineux des entités",
+	"spectrart.options.rt.glow.tooltip": "Dessine le contour vanilla de l'effet Luminescence (à travers les murs) autour des entités lumineuses.",
+
+	"spectrart.options.rt.waterWaves": "Eau animée",
+	"spectrart.options.rt.waterWaves.tooltip": "Anime les normales de surface de l'eau pour des reflets de vagues en mouvement.",
+
+	"spectrart.options.rt.hdr": "Sortie HDR",
+	"spectrart.options.rt.hdr.tooltip": "Présente en HDR (ST.2084/PQ) au lieu du SDR lorsque l'écran le prend en charge. Prend effet après le redémarrage du jeu.",
+
+	"spectrart.options.rt.hdrPaperWhite": "Blanc papier HDR",
+	"spectrart.options.rt.hdrPaperWhite.tooltip": "Luminosité absolue (en nits) vers laquelle la luminosité de scène équivalente SDR est mappée sur un écran HDR.",
+
+	"spectrart.options.rt.hdrPeak": "Luminosité HDR maximale",
+	"spectrart.options.rt.hdrPeak.tooltip": "Luminosité absolue (en nits) vers laquelle les hautes lumières s'atténuent. Réglez-la sur la luminosité HDR maximale de votre écran.",
+
+	"spectrart.options.rt.dlssQuality": "Qualité DLSS",
+	"spectrart.options.rt.dlssQuality.tooltip": "Mode de qualité de DLSS Ray Reconstruction. Les modes de qualité inférieure rendent moins de pixels et agrandissent l'image plus agressivement pour augmenter le nombre d'images par seconde ; les modes de qualité supérieure rendent plus de pixels pour une image plus nette. N'affecte l'image que lorsque DLSS Ray Reconstruction est activé.",
+	"spectrart.options.rt.dlssQuality.3": "Ultra performance",
+	"spectrart.options.rt.dlssQuality.0": "Performance",
+	"spectrart.options.rt.dlssQuality.1": "Équilibré",
+	"spectrart.options.rt.dlssQuality.2": "Qualité",
+	"spectrart.options.rt.dlssQuality.5": "DLAA",
+
+	"spectrart.options.rt.debugView": "Vue de débogage",
+	"spectrart.options.rt.debugView.tooltip": "Visualise un tampon intermédiaire du lancer de rayons au lieu de l'image finale.",
+	"spectrart.options.rt.debugView.0": "Désactivé",
+	"spectrart.options.rt.debugView.1": "Normales",
+	"spectrart.options.rt.debugView.2": "Albédo",
+	"spectrart.options.rt.debugView.3": "Profondeur",
+	"spectrart.options.rt.debugView.4": "Rugosité",
+	"spectrart.options.rt.debugView.5": "Mouvement",
+	"spectrart.options.rt.debugView.6": "Spéculaire",
+	"spectrart.options.rt.debugView.7": "Mouvement spéculaire"
+}

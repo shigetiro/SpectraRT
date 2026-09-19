@@ -1,0 +1,34 @@
+{
+	"schemaVersion": 1,
+	"id": "spectrart",
+	"version": "${version}",
+	"name": "SpectraRT",
+	"description": "SpectraRT: Native Vulkan hardware ray-traced renderer with DLSS Ray Reconstruction.",
+	"authors": [
+		"i"
+	],
+	"license": "LGPL-3.0-or-later",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"dev.comfyfluffy.spectrart.SpectraRtMod"
+		],
+		"client": [
+			"dev.comfyfluffy.spectrart.client.SpectraRtClient"
+		],
+		"modmenu": [
+			"dev.comfyfluffy.spectrart.client.SpectraRtModMenuApiImpl"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.14.22",
+		"minecraft": "*",
+		"java": ">=21",
+		"fabric-api": "*",
+		"cloth-config": "*",
+		"modmenu": "*"
+	},
+	"mixins": [
+		"spectrart.mixins.json"
+	]
+}

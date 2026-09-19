@@ -1,0 +1,57 @@
+﻿{
+	"spectrart.options.rt.header": "Трассировка лучей",
+
+	"spectrart.options.rt.exposureMode": "Экспозиция",
+	"spectrart.options.rt.exposureMode.tooltip": "Как изображение с трассировкой лучей сопоставляется с яркостью дисплея. Авто адаптируется к яркости сцены; Вручную использует значение экспозиции напрямую.",
+	"spectrart.options.rt.exposureMode.auto": "Авто",
+	"spectrart.options.rt.exposureMode.manual": "Вручную",
+
+	"spectrart.options.rt.manualEv": "Экспозиция EV",
+	"spectrart.options.rt.manualEv.tooltip": "Коррекция экспозиции в стопах. В ручном режиме это фиксированная экспозиция. В автоматическом режиме она сдвигает автоэкспозицию светлее или темнее.",
+
+	"spectrart.options.rt.spp": "Сэмплов на пиксель",
+	"spectrart.options.rt.spp.tooltip": "Сэмплы path tracing на пиксель в каждом кадре. Чем выше значение, тем чище изображение, но тем выше нагрузка.",
+
+	"spectrart.options.rt.maxBounces": "Отскоки пути",
+	"spectrart.options.rt.maxBounces.tooltip": "Максимальное число вторичных отскоков path tracing после первичного попадания. Более высокие значения захватывают больше непрямого света, но обходятся дороже.",
+
+	"spectrart.options.rt.entities": "Трассируемые сущности",
+	"spectrart.options.rt.entities.tooltip": "Включает сущности и блочные сущности в сцену с трассировкой лучей.",
+
+	"spectrart.options.rt.particles": "Трассируемые частицы",
+	"spectrart.options.rt.particles.tooltip": "Рисует частицы как билборды вдоль лучей камеры внутри трассируемой сцены.",
+
+	"spectrart.options.rt.glow": "Контур свечения сущностей",
+	"spectrart.options.rt.glow.tooltip": "Рисует ванильный контур эффекта свечения (сквозь стены) вокруг светящихся сущностей.",
+
+	"spectrart.options.rt.waterWaves": "Анимированная вода",
+	"spectrart.options.rt.waterWaves.tooltip": "Анимирует нормали поверхности воды для движущихся бликов волн.",
+
+	"spectrart.options.rt.hdr": "Вывод HDR",
+	"spectrart.options.rt.hdr.tooltip": "Отображает в HDR (ST.2084/PQ) вместо SDR, если дисплей поддерживает это. Вступает в силу после перезапуска игры.",
+
+	"spectrart.options.rt.hdrPaperWhite": "HDR Paper White",
+	"spectrart.options.rt.hdrPaperWhite.tooltip": "Абсолютная яркость (в нитах), к которой сопоставляется SDR-эквивалентная яркость сцены на HDR-дисплее.",
+
+	"spectrart.options.rt.hdrPeak": "Пиковая яркость HDR",
+	"spectrart.options.rt.hdrPeak.tooltip": "Абсолютная яркость (в нитах), к которой сходятся яркие участки. Установите пиковую HDR-яркость вашего дисплея.",
+
+	"spectrart.options.rt.dlssQuality": "Качество DLSS",
+	"spectrart.options.rt.dlssQuality.tooltip": "Режим качества DLSS Ray Reconstruction. Режимы более низкого качества рендерят меньше пикселей и агрессивнее масштабируют изображение для более высокой частоты кадров; режимы более высокого качества рендерят больше пикселей для более резкого изображения. Влияет на изображение только при включенном DLSS Ray Reconstruction.",
+	"spectrart.options.rt.dlssQuality.3": "Ультра-производительность",
+	"spectrart.options.rt.dlssQuality.0": "Производительность",
+	"spectrart.options.rt.dlssQuality.1": "Баланс",
+	"spectrart.options.rt.dlssQuality.2": "Качество",
+	"spectrart.options.rt.dlssQuality.5": "DLAA",
+
+	"spectrart.options.rt.debugView": "Отладочный вид",
+	"spectrart.options.rt.debugView.tooltip": "Показывает промежуточный буфер трассировки лучей вместо финального изображения.",
+	"spectrart.options.rt.debugView.0": "Выкл.",
+	"spectrart.options.rt.debugView.1": "Нормали",
+	"spectrart.options.rt.debugView.2": "Альбедо",
+	"spectrart.options.rt.debugView.3": "Глубина",
+	"spectrart.options.rt.debugView.4": "Шероховатость",
+	"spectrart.options.rt.debugView.5": "Движение",
+	"spectrart.options.rt.debugView.6": "Зеркальность",
+	"spectrart.options.rt.debugView.7": "Зеркальное движение"
+}

@@ -1,0 +1,57 @@
+﻿{
+	"spectrart.options.rt.header": "Trazado de rayos",
+
+	"spectrart.options.rt.exposureMode": "Exposición",
+	"spectrart.options.rt.exposureMode.tooltip": "Cómo se asigna la imagen con trazado de rayos al brillo de la pantalla. Automática se adapta a la luminancia de la escena; Manual usa directamente el valor de exposición.",
+	"spectrart.options.rt.exposureMode.auto": "Automática",
+	"spectrart.options.rt.exposureMode.manual": "Manual",
+
+	"spectrart.options.rt.manualEv": "Exposición EV",
+	"spectrart.options.rt.manualEv.tooltip": "Compensación de exposición en pasos. En Manual, es la exposición fija. En Automática, desplaza la exposición automática para aclararla u oscurecerla.",
+
+	"spectrart.options.rt.spp": "Muestras por píxel",
+	"spectrart.options.rt.spp.tooltip": "Muestras de trazado de caminos tomadas por píxel en cada fotograma. Un valor más alto es más limpio, pero más exigente.",
+
+	"spectrart.options.rt.maxBounces": "Rebotes de camino",
+	"spectrart.options.rt.maxBounces.tooltip": "Número máximo de rebotes secundarios de trazado de caminos tras el impacto primario. Un valor más alto captura más luz indirecta, pero cuesta más.",
+
+	"spectrart.options.rt.entities": "Entidades con trazado de rayos",
+	"spectrart.options.rt.entities.tooltip": "Incluye entidades y entidades de bloque en la escena con trazado de rayos.",
+
+	"spectrart.options.rt.particles": "Partículas con trazado de rayos",
+	"spectrart.options.rt.particles.tooltip": "Dibuja partículas como billboards de rayo de cámara dentro de la escena trazada.",
+
+	"spectrart.options.rt.glow": "Contorno brillante de entidades",
+	"spectrart.options.rt.glow.tooltip": "Dibuja el contorno del efecto Brillo de Minecraft vanilla (a través de paredes) alrededor de las entidades brillantes.",
+
+	"spectrart.options.rt.waterWaves": "Agua animada",
+	"spectrart.options.rt.waterWaves.tooltip": "Anima las normales de la superficie del agua para reflejos de olas en movimiento.",
+
+	"spectrart.options.rt.hdr": "Salida HDR",
+	"spectrart.options.rt.hdr.tooltip": "Presenta en HDR (ST.2084/PQ) en lugar de SDR cuando la pantalla lo admite. Surte efecto después de reiniciar el juego.",
+
+	"spectrart.options.rt.hdrPaperWhite": "Blanco de papel HDR",
+	"spectrart.options.rt.hdrPaperWhite.tooltip": "Brillo absoluto (en nits) al que se asigna el brillo de escena equivalente a SDR en una pantalla HDR.",
+
+	"spectrart.options.rt.hdrPeak": "Brillo máximo HDR",
+	"spectrart.options.rt.hdrPeak.tooltip": "Brillo absoluto (en nits) hacia el que se atenúan las altas luces. Ajústalo al brillo HDR máximo de tu pantalla.",
+
+	"spectrart.options.rt.dlssQuality": "Calidad DLSS",
+	"spectrart.options.rt.dlssQuality.tooltip": "Modo de calidad de DLSS Ray Reconstruction. Los modos de menor calidad renderizan menos píxeles y reescalan de forma más agresiva para lograr más fotogramas por segundo; los modos de mayor calidad renderizan más píxeles para una imagen más nítida. Solo afecta a la imagen cuando DLSS Ray Reconstruction está activado.",
+	"spectrart.options.rt.dlssQuality.3": "Ultra rendimiento",
+	"spectrart.options.rt.dlssQuality.0": "Rendimiento",
+	"spectrart.options.rt.dlssQuality.1": "Equilibrado",
+	"spectrart.options.rt.dlssQuality.2": "Calidad",
+	"spectrart.options.rt.dlssQuality.5": "DLAA",
+
+	"spectrart.options.rt.debugView": "Vista de depuración",
+	"spectrart.options.rt.debugView.tooltip": "Visualiza un búfer intermedio del trazado de rayos en lugar de la imagen final.",
+	"spectrart.options.rt.debugView.0": "Desactivado",
+	"spectrart.options.rt.debugView.1": "Normales",
+	"spectrart.options.rt.debugView.2": "Albedo",
+	"spectrart.options.rt.debugView.3": "Profundidad",
+	"spectrart.options.rt.debugView.4": "Rugosidad",
+	"spectrart.options.rt.debugView.5": "Movimiento",
+	"spectrart.options.rt.debugView.6": "Especular",
+	"spectrart.options.rt.debugView.7": "Movimiento especular"
+}

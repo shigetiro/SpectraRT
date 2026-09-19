@@ -1,0 +1,57 @@
+﻿{
+	"spectrart.options.rt.header": "Ray tracing",
+
+	"spectrart.options.rt.exposureMode": "Esposizione",
+	"spectrart.options.rt.exposureMode.tooltip": "Come l'immagine con ray tracing viene mappata sulla luminosità del display. Auto si adatta alla luminanza della scena; Manuale usa direttamente il valore di esposizione.",
+	"spectrart.options.rt.exposureMode.auto": "Auto",
+	"spectrart.options.rt.exposureMode.manual": "Manuale",
+
+	"spectrart.options.rt.manualEv": "Esposizione EV",
+	"spectrart.options.rt.manualEv.tooltip": "Compensazione dell'esposizione in stop. In Manuale è l'esposizione fissa. In Auto sposta l'esposizione automatica rendendola più chiara o più scura.",
+
+	"spectrart.options.rt.spp": "Campioni per pixel",
+	"spectrart.options.rt.spp.tooltip": "Campioni di path tracing presi per pixel in ogni fotogramma. Valori più alti sono più puliti, ma più esigenti.",
+
+	"spectrart.options.rt.maxBounces": "Rimbalzi del percorso",
+	"spectrart.options.rt.maxBounces.tooltip": "Numero massimo di rimbalzi secondari del path tracing dopo il primo colpo. Valori più alti catturano più luce indiretta, ma costano di più.",
+
+	"spectrart.options.rt.entities": "Entità con ray tracing",
+	"spectrart.options.rt.entities.tooltip": "Include entità ed entità blocco nella scena con ray tracing.",
+
+	"spectrart.options.rt.particles": "Particelle con ray tracing",
+	"spectrart.options.rt.particles.tooltip": "Disegna le particelle come billboard dei raggi della telecamera nella scena tracciata.",
+
+	"spectrart.options.rt.glow": "Contorno luminoso entità",
+	"spectrart.options.rt.glow.tooltip": "Disegna il contorno vanilla dell'effetto Luminescenza (attraverso i muri) attorno alle entità luminose.",
+
+	"spectrart.options.rt.waterWaves": "Acqua animata",
+	"spectrart.options.rt.waterWaves.tooltip": "Anima le normali della superficie dell'acqua per riflessi di onde in movimento.",
+
+	"spectrart.options.rt.hdr": "Uscita HDR",
+	"spectrart.options.rt.hdr.tooltip": "Presenta in HDR (ST.2084/PQ) invece che in SDR, quando il display lo supporta. Ha effetto dopo il riavvio del gioco.",
+
+	"spectrart.options.rt.hdrPaperWhite": "Bianco carta HDR",
+	"spectrart.options.rt.hdrPaperWhite.tooltip": "Luminosità assoluta (in nit) a cui viene mappata la luminosità della scena equivalente a SDR su un display HDR.",
+
+	"spectrart.options.rt.hdrPeak": "Luminosità di picco HDR",
+	"spectrart.options.rt.hdrPeak.tooltip": "Luminosità assoluta (in nit) verso cui sfumano le alte luci. Impostala sulla luminosità HDR di picco del display.",
+
+	"spectrart.options.rt.dlssQuality": "Qualità DLSS",
+	"spectrart.options.rt.dlssQuality.tooltip": "Modalità qualità di DLSS Ray Reconstruction. Le modalità di qualità inferiore renderizzano meno pixel e fanno un upscaling più aggressivo per aumentare il framerate; le modalità di qualità superiore renderizzano più pixel per un'immagine più nitida. Influisce sull'immagine solo quando DLSS Ray Reconstruction è attivo.",
+	"spectrart.options.rt.dlssQuality.3": "Prestazioni ultra",
+	"spectrart.options.rt.dlssQuality.0": "Prestazioni",
+	"spectrart.options.rt.dlssQuality.1": "Bilanciata",
+	"spectrart.options.rt.dlssQuality.2": "Qualità",
+	"spectrart.options.rt.dlssQuality.5": "DLAA",
+
+	"spectrart.options.rt.debugView": "Vista di debug",
+	"spectrart.options.rt.debugView.tooltip": "Visualizza un buffer intermedio del ray tracing invece dell'immagine finale.",
+	"spectrart.options.rt.debugView.0": "Disattivato",
+	"spectrart.options.rt.debugView.1": "Normali",
+	"spectrart.options.rt.debugView.2": "Albedo",
+	"spectrart.options.rt.debugView.3": "Profondità",
+	"spectrart.options.rt.debugView.4": "Rugosità",
+	"spectrart.options.rt.debugView.5": "Movimento",
+	"spectrart.options.rt.debugView.6": "Speculare",
+	"spectrart.options.rt.debugView.7": "Movimento speculare"
+}

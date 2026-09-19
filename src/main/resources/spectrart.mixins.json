@@ -1,0 +1,42 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.comfyfluffy.spectrart.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"BlockModelRenderStateMixin",
+		"BlockModelResolverMixin",
+		"ClientLevelAccessor",
+		"CommandEncoderAccessor",
+		"GameRendererMixin",
+		"GlxMixin",
+		"GpuDeviceAccessor",
+		"GuiRendererMixin",
+		"LevelExtractorMixin",
+		"LevelRendererMixin",
+		"MinecraftAccessor",
+		"MinecraftMixin",
+		"MinecraftReloadMixin",
+		"ModelPartAccessor",
+		"OptionsScreenMixin",
+		"OptionsSubScreenAccessor",
+		"ParticleEngineAccessor",
+		"ParticleGroupAccessor",
+		"ReesesSodiumOptionsScreenMixin",
+		"RenderSetupAccessor",
+		"RenderTypeAccessor",
+		"ScreenshotMixin",
+		"SpriteContentsAccessor",
+		"TextureAtlasAccessor",
+		"VideoSettingsScreenMixin",
+		"VulkanBackendMixin",
+		"VulkanGpuSurfaceMixin",
+		"VulkanGpuTextureAccessor",
+		"VulkanInstanceMixin",
+		"VulkanUtilsMixin",
+		"compat.SodiumExtraFrameCounterMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
