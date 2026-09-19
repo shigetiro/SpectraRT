@@ -160,8 +160,8 @@ public void waterWaveGradTemporal(float2 p, float currentT, float previousT, flo
         currentGrad += rGradCurr;
         previousGrad += rGradPrev;
     }
-    currentGrad = clamp(currentGrad, float2(-0.25), float2(0.25));
-    previousGrad = clamp(previousGrad, float2(-0.25), float2(0.25));
+    currentGrad = clamp(currentGrad, float2(-0.15), float2(0.15));
+    previousGrad = clamp(previousGrad, float2(-0.15), float2(0.15));
 }
 
 public float3 applyWaterWaves(float3 nGeo, float2 worldXZ, float t, float footprint) {
@@ -171,14 +171,14 @@ public float3 applyWaterWaves(float3 nGeo, float2 worldXZ, float t, float footpr
     if (rain > 0.02) {
         grad += sampleRaindropRipples(worldXZ, t, rain, footprint);
     }
-    grad = clamp(grad, float2(-0.25), float2(0.25));
+    grad = clamp(grad, float2(-0.15), float2(0.15));
     float3 up = normalize(float3(-grad.x, 1.0, -grad.y));
     return nGeo.y >= 0.0 ? up : -up;
 }
 
 // Shoreline Foam & Breaker Whitecaps
 // Generates frothy foam where water meets solid terrain (waterDepth < 0.40m)
-// and on steep wave crests / breaker slopes (length(waveGrad) > 0.085).
+// and on steep wave crests / breaker slopes (length(waveGrad) > 0.18).
 public struct WaterFoamResult {
     public float foamMask;
     public float3 foamNormal;
@@ -197,8 +197,8 @@ public WaterFoamResult sampleWaterFoam(float2 worldXZ, float t, float waterDepth
     }
 
     float slope = length(waveGrad);
-    // Breaker crest condition: only very steep swells form whitecaps, never triggered by light rain ripples
-    float breakerMask = smoothstep(0.085, 0.13, slope);
+    // Breaker crest condition: only severe swells form whitecaps, never triggered by light rain ripples
+    float breakerMask = smoothstep(0.18, 0.28, slope);
 
     // Shoreline wash condition: shallow water depth
     float shoreWobble = sin(worldXZ.x * 0.8 + t * 1.5) * cos(worldXZ.y * 0.8 - t * 1.2) * 0.08;

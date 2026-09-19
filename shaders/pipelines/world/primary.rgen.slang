@@ -139,19 +139,15 @@ public PathSegment tracePrimary(PathSegment seg,
                                               payloadAlbedo(), transmission, waterClarity, isIce);
         float3 facingNormal;
         if (isWater) {
-            float minCos = 0.06;
-            float dGeo = dot(-rd, geometricNormal);
-            float dN = dot(-rd, n);
-            if (dGeo > 0.0 && dN < minCos) {
-                float t = clamp((minCos - dN) / max(dGeo - dN, 1.0e-4), 0.0, 1.0);
-                n = normalize(lerp(n, geometricNormal, t));
+            float vDotN = dot(-rd, n);
+            if (vDotN < 0.06) {
+                n = normalize(n + (-rd) * (0.06 - vDotN));
             }
-            float dNPrev = dot(-rd, previousNormal);
-            if (dGeo > 0.0 && dNPrev < minCos) {
-                float t = clamp((minCos - dNPrev) / max(dGeo - dNPrev, 1.0e-4), 0.0, 1.0);
-                previousNormal = normalize(lerp(previousNormal, geometricNormal, t));
+            float vDotNPrev = dot(-rd, previousNormal);
+            if (vDotNPrev < 0.06) {
+                previousNormal = normalize(previousNormal + (-rd) * (0.06 - vDotNPrev));
             }
-            facingNormal = (dot(rd, n) < 0.0) ? n : geometricNormal;
+            facingNormal = n;
         } else {
             facingNormal = (dot(rd, n) < 0.0) ? n : -n;
         }
@@ -227,11 +223,13 @@ public PathSegment tracePrimary(PathSegment seg,
             }
             if (hybridReflections && !hybridRefractions) {
                 float3 reflectedDir = reflect(rd, facingNormal);
-                if (isWater && dot(reflectedDir, geometricNormal) < 0.01) {
-                    reflectedDir = normalize(reflectedDir + geometricNormal * (0.01 - dot(reflectedDir, geometricNormal)));
+                float dGeo = dot(reflectedDir, geometricNormal);
+                if (isWater && dGeo < 0.025) {
+                    reflectedDir = normalize(reflectedDir + geometricNormal * (0.025 - dGeo));
                 }
+                float3 surfBiasNormal = isWater ? geometricNormal : facingNormal;
                 return makePathSegment(
-                        offsetSurfaceOrigin(hitPos, facingNormal, reflectedDir, SURF_BIAS),
+                        hitPos + surfBiasNormal * 0.015,
                         reflectedDir, throughput * F, medium,
                         rayConeWidth, rayConeSpread, seed, bounce + 1,
                         true);
@@ -258,11 +256,13 @@ public PathSegment tracePrimary(PathSegment seg,
             queue[splitRecord] = packPathSegment(deferred, PATH_NO_NEXT);
             nextRecord = splitRecord;
             float3 reflectedDir = reflect(rd, facingNormal);
-            if (isWater && dot(reflectedDir, geometricNormal) < 0.01) {
-                reflectedDir = normalize(reflectedDir + geometricNormal * (0.01 - dot(reflectedDir, geometricNormal)));
+            float dGeo = dot(reflectedDir, geometricNormal);
+            if (isWater && dGeo < 0.025) {
+                reflectedDir = normalize(reflectedDir + geometricNormal * (0.025 - dGeo));
             }
+            float3 surfBiasNormal = isWater ? geometricNormal : facingNormal;
             PathSegment reflected = makePathSegment(
-                    offsetSurfaceOrigin(hitPos, facingNormal, reflectedDir, SURF_BIAS),
+                    hitPos + surfBiasNormal * 0.015,
                     reflectedDir, throughput * F, medium,
                     rayConeWidth, rayConeSpread, seed ^ 0xa511e9b3u, bounce + 1,
                     true);
@@ -275,11 +275,13 @@ public PathSegment tracePrimary(PathSegment seg,
         bool followReflect = (!hasTransmission || F >= 1.0);
         if (followReflect) {
             float3 reflectedDir = reflect(rd, facingNormal);
-            if (isWater && dot(reflectedDir, geometricNormal) < 0.01) {
-                reflectedDir = normalize(reflectedDir + geometricNormal * (0.01 - dot(reflectedDir, geometricNormal)));
+            float dGeo = dot(reflectedDir, geometricNormal);
+            if (isWater && dGeo < 0.025) {
+                reflectedDir = normalize(reflectedDir + geometricNormal * (0.025 - dGeo));
             }
+            float3 surfBiasNormal = isWater ? geometricNormal : facingNormal;
             continuation = makePathSegment(
-                    offsetSurfaceOrigin(hitPos, facingNormal, reflectedDir, SURF_BIAS),
+                    hitPos + surfBiasNormal * 0.015,
                     reflectedDir, throughput * F, medium,
                     rayConeWidth, rayConeSpread, seed, bounce + 1,
                     true);

@@ -1757,7 +1757,8 @@ public final class RtComposite {
                             SpectraRtConfig.Rt.Clouds.BLOCKY_EDGE_SOFTNESS.get()
                     ),
                     new Float4(
-                            (float) SpectraRtConfig.Rt.HybridRt.SHADOW_RESOLUTION.get().size,
+                            ((float) SpectraRtConfig.Rt.HybridRt.SHADOW_RESOLUTION.get().size)
+                                    + (Math.max(4, Minecraft.getInstance().options.getEffectiveRenderDistance()) * 16.0f / 10000.0f),
                             ((SpectraRtConfig.Rt.Weather.WAVING_PLANTS_ENABLED.value() ? 1.0f : 0.0f)
                                     + (SpectraRtConfig.Rt.Weather.WAVING_LEAVES.value() ? 2.0f : 0.0f)) * 10.0f + wetnessAccumulator,
                             SpectraRtConfig.Rt.Clouds.MIST_ENABLED.value() ? SpectraRtConfig.Rt.Clouds.MIST_INTENSITY.get() : 0.0f,

@@ -1158,7 +1158,7 @@ public float sampleCloudShadowAtWorldPos(float3 surfacePos, float3 lightDir, Wor
     float3 cloudHit = absSurfacePos + lightDir * distToCloud;
 
     CloudWindState wind = computeCloudWind(pc);
-    float shadowRes = pc.cloudTuning1.x;
+    float shadowRes = floor(pc.cloudTuning1.x);
 
     const float2 filterOffsets[4] = {
         float2(-0.5, -0.5),

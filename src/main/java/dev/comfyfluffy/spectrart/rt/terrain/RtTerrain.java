@@ -848,7 +848,7 @@ public final class RtTerrain {
     }
 
     private int horizontalChunks(Minecraft mc) {
-        return Math.max(1, mc.options.getEffectiveRenderDistance());
+        return Math.max(1, Math.min(mc.options.getEffectiveRenderDistance() + 2, 32));
     }
 
     private void drainDirty() {
