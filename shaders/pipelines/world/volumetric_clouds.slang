@@ -585,8 +585,9 @@ float photonSunOpticalDepth(float3 absWorldPos, float3 lightDir, float bottomY, 
     float tau = 0.0;
     int steps = (shadowRes <= 512.0) ? 6 : ((shadowRes <= 1024.0) ? 8 : ((shadowRes <= 2048.0) ? 12 : 16));
     float stepLen = maxDist / float(steps);
+    float jitter = frac(sin(dot(absWorldPos.xz, float2(12.9898, 78.233))) * 43758.5453);
     for (int i = 0; i < steps; i++) {
-        float t = (float(i) + 0.5) * stepLen;
+        float t = (float(i) + jitter) * stepLen;
         float3 sp = absWorldPos + lightDir * t;
         float d = sampleCoarseCloudDensity(sp, bottomY, baseThickness, coverage, densityScale, wind, fluffiness);
         tau += max(0.0, d) * stepLen * 0.19;
@@ -912,8 +913,9 @@ float sampleBlockySunOpticalDepth(float3 absWorldPos, float3 lightDir, float bot
     float tau = 0.0;
     int steps = (shadowRes <= 512.0) ? 6 : ((shadowRes <= 1024.0) ? 8 : ((shadowRes <= 2048.0) ? 12 : 16));
     float stepLen = maxDist / float(steps);
+    float jitter = frac(sin(dot(absWorldPos.xz, float2(12.9898, 78.233))) * 43758.5453);
     for (int i = 0; i < steps; i++) {
-        float t = (float(i) + 0.5) * stepLen;
+        float t = (float(i) + jitter) * stepLen;
         float3 sp = absWorldPos + lightDir * t;
         float d = sampleBlockyCloudDensity(sp, bottomY, topY, coverage, densityScale, wind, voxelSize, edgeSoftness, fluffiness);
         tau += d * stepLen * 0.08;
@@ -1157,9 +1159,21 @@ public float sampleCloudShadowAtWorldPos(float3 surfacePos, float3 lightDir, Wor
         float voxelSize = clamp(pc.cloudTuning0.y, 6.0, 64.0);
         float edgeSoftness = clamp(pc.cloudTuning0.w, 0.02, 0.40);
         float fluffiness = clamp(pc.cloudTuning0.x, 0.0, 10.0);
-        float tau = sampleBlockySunOpticalDepth(cloudHit, lightDir, absBottomY, absTopY,
+        float filterRadius = voxelSize * 0.35;
+        const float2 offsets[4] = {
+            float2(-0.5, -0.5),
+            float2( 0.5, -0.5),
+            float2(-0.5,  0.5),
+            float2( 0.5,  0.5)
+        };
+        float tau = 0.0;
+        for (int k = 0; k < 4; k++) {
+            float3 tapPos = cloudHit + float3(offsets[k].x, 0.0, offsets[k].y) * filterRadius;
+            tau += sampleBlockySunOpticalDepth(tapPos, lightDir, absBottomY, absTopY,
                                                pc.cloudSettings0.w, pc.cloudSettings0.z, wind.macro,
                                                voxelSize, edgeSoftness, fluffiness, shadowRes);
+        }
+        tau *= 0.25;
         float shadowTrans = clamp(exp(-max(0.0, tau) * 0.45), 0.0, 1.0);
         return lerp(0.48, 1.0, shadowTrans);
     } else {

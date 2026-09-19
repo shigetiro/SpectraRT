@@ -283,6 +283,12 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
         // Pure Beer-Lambert physical participating media absorption (clean crystal underwater clarity)
         if (any(medium.current.extinction > 0.0)) {
             float3 mediumTransmittance = exp(-medium.current.extinction * payload.hitT);
+            if (medium.current.water) {
+                // In-scattering along the underwater ray path towards hit geometry:
+                // Prevents pitch-black voids in shadowed/deep water bodies
+                float3 waterAmbientColor = bt709ToAcesCg(float3(0.03, 0.28, 0.48)) * (max(celestial.illuminance.g, 0.05) * 0.25 + 0.12) * (day * 0.85 + 0.15);
+                L += throughput * waterAmbientColor * (1.0 - mediumTransmittance);
+            }
             throughput *= mediumTransmittance;
         }
 
@@ -573,11 +579,14 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
                 // In Hybrid RT: cast direct sun shadow on primary hits and dielectric chains (glass / water).
                 bool traceSunShadow = isHybridRt ? (diffuseBounces == 0 && bounce <= 3) : true;
                 if (traceSunShadow) {
-                    VisibilityResult shadow = visibility(p, lightDir, maxShadowDist);
+                    float shadowDist = length(hitPos - ro);
+                    float shadowBias = SURF_BIAS * max(1.0, shadowDist * 0.005);
+                    float3 shadowOrigin = offsetSurfaceOrigin(hitPos, n, lightDir, shadowBias);
+                    VisibilityResult shadow = visibility(shadowOrigin, lightDir, maxShadowDist);
                     vis = shadow.transmittance;
 
                     if (shadow.waterHitT > 0.0 && (worldPush.flags & 32u) != 0u) {
-                        vis *= waterCaustic(p + lightDir * shadow.waterHitT, lightDir, shadow.waterHitT, rough, n);
+                        vis *= waterCaustic(shadowOrigin + lightDir * shadow.waterHitT, lightDir, shadow.waterHitT, rough, n);
                     }
                     bool canReceiveCloudShadow = (bounce == 0) || (diffuseBounces == 0 && bounce <= 2);
                     if (canReceiveCloudShadow && max(vis.r, max(vis.g, vis.b)) > 0.001 && worldPush.cloudSettings0.w > 0.001 && (worldPush.flags & 4u) != 0u) {
@@ -615,10 +624,10 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
             if (aoMethod != 10u) {
                 if (isHybridRt) {
                     if (hybridAo) {
-                        aoFactor = evaluateAmbientOcclusion(aoMethod, p, n, renderUv, 1.0, seed);
+                        aoFactor = evaluateAmbientOcclusion(aoMethod, p, n, renderUv, 1.0, seed, bounce == 0);
                     }
                 } else {
-                    aoFactor = evaluateAmbientOcclusion(aoMethod, p, n, renderUv, 1.0, seed);
+                    aoFactor = evaluateAmbientOcclusion(aoMethod, p, n, renderUv, 1.0, seed, bounce == 0);
                 }
             }
             
@@ -636,10 +645,16 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
                 bool hasSkyLight = hasDominantRadiance || max(celestial.illuminance.r, max(celestial.illuminance.g, celestial.illuminance.b)) > 0.001 || worldPush.skyLook0.z > 0.001;
                 float skyVis = hasSkyLight ? max(0.18, n.y * 0.5 + 0.5) : 0.0;
                 
-                // Physical atmospheric sky dome ambient fill (natural fill in tree shadows)
-                float3 skyZenithColor = lerp(float3(0.04, 0.08, 0.18), float3(0.18, 0.42, 0.95), day);
-                float3 skyHorizonColor = lerp(float3(0.015, 0.02, 0.04), float3(0.55, 0.65, 0.78), day);
-                float skyDomeScale = dot(celestial.illuminance, float3(0.2126, 0.7152, 0.0722)) * (0.12 * celestialVis + 0.08 * (1.0 - celestialVis)) + worldPush.skyLook0.z * PI;
+                // Physical atmospheric sky dome ambient fill (natural fill in tree shadows and overcast rain)
+                float rainFactor = clamp(worldPush.weatherParams.x + worldPush.weatherParams.y * 0.5, 0.0, 1.0);
+                float3 clearZenith = lerp(float3(0.04, 0.08, 0.18), float3(0.18, 0.42, 0.95), day);
+                float3 clearHorizon = lerp(float3(0.015, 0.02, 0.04), float3(0.55, 0.65, 0.78), day);
+                float3 overcastAmbientCol = lerp(float3(0.10, 0.12, 0.16), float3(0.70, 0.75, 0.82), day);
+                float3 skyZenithColor = lerp(clearZenith, overcastAmbientCol, rainFactor * 0.85);
+                float3 skyHorizonColor = lerp(clearHorizon, overcastAmbientCol * 0.90, rainFactor * 0.85);
+
+                float overcastDomeScale = dot(celestial.illuminance, float3(0.2126, 0.7152, 0.0722)) * (0.28 * rainFactor);
+                float skyDomeScale = dot(celestial.illuminance, float3(0.2126, 0.7152, 0.0722)) * (0.12 * celestialVis) + overcastDomeScale + worldPush.skyLook0.z * PI;
                 float3 skyAmbient = bt709ToAcesCg(lerp(skyHorizonColor, skyZenithColor, saturate(n.y * 0.5 + 0.5))) * (skyDomeScale * INV_PI);
 
                 float3 ambIllum = skyAmbient * skyVis * (hemi * aoFactor);
@@ -708,10 +723,13 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
                 && max(dominantRadiance.r, max(dominantRadiance.g, dominantRadiance.b)) > 0.001) {
             float backNdl = max(0.0, dot(-n, lightDir));
             if (backNdl > 0.0) {
-                VisibilityResult shadowBack = visibility(hitPos - n * SURF_BIAS, lightDir, maxShadowDist);
+                float shadowDist = length(hitPos - ro);
+                float shadowBias = SURF_BIAS * max(1.0, shadowDist * 0.005);
+                float3 shadowBackOrigin = offsetSurfaceOrigin(hitPos, -n, lightDir, shadowBias);
+                VisibilityResult shadowBack = visibility(shadowBackOrigin, lightDir, maxShadowDist);
                 float3 visB = shadowBack.transmittance;
                 if (shadowBack.waterHitT > 0.0 && (worldPush.flags & 32u) != 0u) {
-                    visB *= waterCaustic(hitPos + lightDir * shadowBack.waterHitT, lightDir, shadowBack.waterHitT, rough, -n);
+                    visB *= waterCaustic(shadowBackOrigin + lightDir * shadowBack.waterHitT, lightDir, shadowBack.waterHitT, rough, -n);
                 }
                 if (max(visB.r, max(visB.g, visB.b)) > 0.0) {
                     float cosT = clamp(dot(lightDir, v), -1.0, 1.0);

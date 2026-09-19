@@ -44,12 +44,12 @@ public float evaluateGTAO(float2 uv, float3 normal, float radius) {
             }
         }
     }
-    return clamp(1.0 - occlusion * 1.5, 0.0, 1.0);
+    return clamp(1.0 - occlusion * 1.5, 0.12, 1.0);
 }
 
 // 3. Multi-Method Master Ambient Occlusion Evaluator
 // aoMethod: 0=Vanilla, 1=Fast SSAO, 2=HQ SSAO, 3=GTAO, 4=SSRT, 5=RTAO, 6=GTAO+SSAO, 7=Horizon, 8=Hybrid, 9=Material, 10=OFF
-public float evaluateAmbientOcclusion(uint aoMethod, float3 p, float3 n, float2 uv, float materialAo, inout uint seed) {
+public float evaluateAmbientOcclusion(uint aoMethod, float3 p, float3 n, float2 uv, float materialAo, inout uint seed, bool isPrimaryRay = true) {
     if (aoMethod == 10u) {
         return 1.0; // AO OFF
     } else if (aoMethod == 9u || aoMethod == 0u) {
@@ -61,11 +61,11 @@ public float evaluateAmbientOcclusion(uint aoMethod, float3 p, float3 n, float2 
     } else if (aoMethod == 8u) {
         // Hybrid: RTAO macro geometry + GTAO screen-space contact occlusion
         float rtao = evaluateRTAO(p, n, 1.5, 1u, seed);
-        float ssAo = evaluateGTAO(uv, n, 1.2);
+        float ssAo = isPrimaryRay ? evaluateGTAO(uv, n, 1.2) : 1.0;
         return min(min(rtao, ssAo), materialAo);
     } else {
         // SSAO / GTAO / Horizon AO modes (1, 2, 3, 4, 6, 7)
-        float ssAo = evaluateGTAO(uv, n, (aoMethod == 7u) ? 3.0 : 1.5);
+        float ssAo = isPrimaryRay ? evaluateGTAO(uv, n, (aoMethod == 7u) ? 3.0 : 1.5) : 1.0;
         return min(ssAo, materialAo);
     }
 }

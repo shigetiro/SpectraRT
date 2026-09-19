@@ -563,7 +563,10 @@ float3 applyOverworldWeatherSky(float3 skyCol, float3 dir, WorldPush worldPush) 
     float2 weather = worldPush.weatherParams.xy;
     float weatherFactor = clamp(weather.x + weather.y * 0.5, 0.0, 1.0);
     if (weatherFactor <= 0.001) return skyCol;
-    float3 overcastCol = float3(0.05, 0.06, 0.08);
+    float lum = dot(skyCol, float3(0.2126, 0.7152, 0.0722));
+    float stormDarken = 1.0 - clamp(weather.y * 0.40, 0.0, 0.55);
+    // Real overcast daylight is diffuse silver-gray retaining ~35-45% of clear sky luminance
+    float3 overcastCol = float3(0.68, 0.74, 0.82) * (lum * 0.40 * stormDarken);
     return lerp(skyCol, overcastCol, weatherFactor * 0.85);
 }
 
