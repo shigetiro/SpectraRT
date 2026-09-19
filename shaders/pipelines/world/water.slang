@@ -97,8 +97,11 @@ public float2 waterWaveGrad(float2 p, float t) {
 
 // Dynamic Raindrop Splash Rings
 // Smooth concentric expanding ripple rings across water bodies during rain
-public float2 sampleRaindropRipples(float2 worldXZ, float t, float rain) {
+public float2 sampleRaindropRipples(float2 worldXZ, float t, float rain, float footprint = 0.0) {
     if (rain < 0.02) return float2(0.0, 0.0);
+    // Smooth distance attenuation: prevent sub-pixel high-frequency aliasing on distant water
+    float lodFade = 1.0 / (1.0 + footprint * 35.0);
+    if (lodFade < 0.01) return float2(0.0, 0.0);
 
     float2 totalGrad = float2(0.0, 0.0);
     for (int grid = 0; grid < 2; grid++) {
@@ -127,21 +130,22 @@ public float2 sampleRaindropRipples(float2 worldXZ, float t, float rain) {
 
                 float r0 = age * 0.52;
                 float dr = r - r0;
-                float ringWidth = 0.10;
+                float ringWidth = 0.12;
                 float ringDist = abs(dr);
 
-                if (ringDist < ringWidth && r >= 0.015) {
+                if (ringDist < ringWidth && r >= 0.02) {
                     float window = smoothstep(ringWidth, 0.0, ringDist);
                     float wave = sin(dr * (PI / ringWidth)) * window;
                     float fadeIn = smoothstep(0.0, 0.12, age);
-                    float amp = wave * fadeIn * (1.0 - smoothstep(0.15, 0.95, age)) * exp(-r * 3.5);
+                    float amp = wave * fadeIn * (1.0 - smoothstep(0.15, 0.95, age)) * exp(-r * 3.0);
                     float2 dir = toPixel / r;
                     totalGrad += dir * amp;
                 }
             }
         }
     }
-    return totalGrad * (0.018 * rain);
+    // Subtle physical ripple amplitude with distance LOD fade:
+    return totalGrad * (0.0055 * rain * lodFade);
 }
 
 public void waterWaveGradTemporal(float2 p, float currentT, float previousT, float footprint,
@@ -151,8 +155,10 @@ public void waterWaveGradTemporal(float2 p, float currentT, float previousT, flo
     previousGrad = currentGrad - (currentT - previousT) * WAVE_SPEED * gradDt;
     float rain = worldPush.weatherParams.x;
     if (rain > 0.02) {
-        float2 rGradCurr = sampleRaindropRipples(p, currentT, rain);
+        float2 rGradCurr = sampleRaindropRipples(p, currentT, rain, footprint);
+        float2 rGradPrev = sampleRaindropRipples(p, previousT, rain, footprint);
         currentGrad += rGradCurr;
+        previousGrad += rGradPrev;
     }
     currentGrad = clamp(currentGrad, float2(-0.25), float2(0.25));
     previousGrad = clamp(previousGrad, float2(-0.25), float2(0.25));
@@ -163,7 +169,7 @@ public float3 applyWaterWaves(float3 nGeo, float2 worldXZ, float t, float footpr
     float2 grad = waterWaveGrad(worldXZ, t, footprint);
     float rain = worldPush.weatherParams.x;
     if (rain > 0.02) {
-        grad += sampleRaindropRipples(worldXZ, t, rain);
+        grad += sampleRaindropRipples(worldXZ, t, rain, footprint);
     }
     grad = clamp(grad, float2(-0.25), float2(0.25));
     float3 up = normalize(float3(-grad.x, 1.0, -grad.y));
@@ -172,7 +178,7 @@ public float3 applyWaterWaves(float3 nGeo, float2 worldXZ, float t, float footpr
 
 // Shoreline Foam & Breaker Whitecaps
 // Generates frothy foam where water meets solid terrain (waterDepth < 0.40m)
-// and on steep wave crests / breaker slopes (length(waveGrad) > 0.045).
+// and on steep wave crests / breaker slopes (length(waveGrad) > 0.085).
 public struct WaterFoamResult {
     public float foamMask;
     public float3 foamNormal;
@@ -191,15 +197,15 @@ public WaterFoamResult sampleWaterFoam(float2 worldXZ, float t, float waterDepth
     }
 
     float slope = length(waveGrad);
-    // Breaker crest condition: steep wave slope on large swells
-    float breakerMask = smoothstep(0.038, 0.055, slope);
+    // Breaker crest condition: only very steep swells form whitecaps, never triggered by light rain ripples
+    float breakerMask = smoothstep(0.085, 0.13, slope);
 
     // Shoreline wash condition: shallow water depth
     float shoreWobble = sin(worldXZ.x * 0.8 + t * 1.5) * cos(worldXZ.y * 0.8 - t * 1.2) * 0.08;
     float effectiveDepth = max(0.0, waterDepth + shoreWobble);
     float shoreMask = smoothstep(0.40, 0.02, effectiveDepth);
 
-    float totalFoamPresence = max(shoreMask, breakerMask * 0.85) * horizontalFactor;
+    float totalFoamPresence = max(shoreMask, breakerMask * 0.70) * horizontalFactor;
     if (totalFoamPresence < 0.01) {
         return result;
     }

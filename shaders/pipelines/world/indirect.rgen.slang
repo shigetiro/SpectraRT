@@ -180,7 +180,7 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
     // Celestial light setup (Photometric Lux from Hillaire EGSR 2020 Atmosphere & Transmittance LUT)
     SkyState state = skyState(worldPush);
     float day = clamp(state.sunDir.y * 5.0, 0.0, 1.0);
-    float celestialVis = 1.0 - clamp(worldPush.weatherParams.x + worldPush.weatherParams.y * 0.5, 0.0, 0.95);
+    float celestialVis = 1.0 - saturate(worldPush.weatherParams.x * 1.25 + worldPush.weatherParams.y * 0.5);
 
     uint dimId = (worldPush.flags >> 17u) & 0x03u;
     CelestialLight celestial = dominantCelestialLight(state, transmittanceLut);
@@ -201,7 +201,7 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
     // Shadow Resolution scaling (512 to 8192)
     float shadowRes = worldPush.cloudTuning1.x;
     float maxShadowDist = max(shadowRes * 1.5, 2500.0);
-    float penumbraScale = (shadowRes <= 512.0) ? 1.4 : ((shadowRes <= 1024.0) ? 1.15 : ((shadowRes <= 2048.0) ? 1.0 : ((shadowRes <= 4096.0) ? 0.75 : 0.50)));
+    float penumbraScale = (shadowRes <= 512.0) ? 2.2 : ((shadowRes <= 1024.0) ? 1.7 : ((shadowRes <= 2048.0) ? 1.35 : ((shadowRes <= 4096.0) ? 1.0 : 0.75)));
 
     for (int bounce = seg.bounce; diffuseBounces <= maxBounces && bounce <= 12; bounce++) {
         if (isHybridRt && bounce > 0) {

@@ -160,78 +160,100 @@ DropletResult sampleDroplets(float2 uv, float time, float rainFactor) {
 
     float2 aUv = uv * float2(16.0, 9.0);
 
-    // Layer 1: Sliding droplets (gravity trickles with organic hesitation)
+    // Layer 1: Fine sliding droplets (falling downwards with organic surface tension hesitation)
     {
-        float2 gridUv = aUv * 0.9;
+        float2 gridUv = aUv * 2.8;
         float2 id = floor(gridUv);
         float2 f = frac(gridUv) - 0.5;
 
         float n = frac(sin(dot(id, float2(127.1, 311.7))) * 43758.5453);
-        if (n > (1.0 - rainFactor * 0.22)) {
+        if (n > (1.0 - rainFactor * 0.24)) {
             float speed = 0.35 + frac(n * 23.4) * 0.45;
-            float slide = frac(time * speed * 0.3 + n * 17.1);
+            // Negative time: droplet falls downwards towards monitor bottom (uv.y -> 0.0)
+            float slide = frac(-time * speed * 0.24 + n * 17.1);
             // Non-linear surface tension hesitation (water drop stick-slip motion)
             float slideProgress = floor(slide * 4.0) * 0.25 + pow(frac(slide * 4.0), 3.0) * 0.25;
-            float yPos = (slideProgress - 0.5) * 0.85;
-            float xPos = sin(slideProgress * 6.28 + n * 12.0) * 0.06;
+            float yPos = (0.5 - slideProgress) * 0.85;
+            float xPos = sin(slideProgress * 6.28 + n * 12.0) * 0.04;
 
             float2 toCenter = f - float2(xPos, yPos);
-            toCenter.y *= 0.80;
+            toCenter.y *= 0.82;
             float dist = length(toCenter);
-            float radius = 0.045 + frac(n * 45.2) * 0.025;
+            float radius = 0.020 + frac(n * 45.2) * 0.015;
 
             if (dist < radius) {
                 float normDist = dist / radius;
-                // Plano-convex lens optical refraction: smooth continuous spherical distortion
+                // Plano-convex lens optical refraction: delicate, crisp glass meniscus distortion
                 float lens = sqrt(max(0.0, 1.0 - normDist * normDist));
-                res.uvOffset += -toCenter * (1.0 - lens) * (0.022 * rainFactor);
+                res.uvOffset += -toCenter * (1.0 - lens) * (0.0065 * rainFactor);
 
-                // Physical meniscus edge darkening (subtle natural shadow boundary, no white rings)
-                float edge = smoothstep(0.75, 0.98, normDist);
-                res.darkening += edge * 0.35 * rainFactor;
+                // Physical meniscus edge darkening (subtle natural shadow boundary)
+                float edge = smoothstep(0.72, 0.98, normDist);
+                res.darkening += edge * 0.28 * rainFactor;
 
-                // Subtle directional sky glint at top crescent only
-                if (toCenter.y < -radius * 0.35 && abs(toCenter.x) < radius * 0.45) {
-                    float glint = smoothstep(0.65, 0.95, normDist) * smoothstep(0.0, -0.4, toCenter.y / radius);
-                    res.glint += pow(glint, 3.0) * 0.20 * rainFactor;
+                // Directional sky glint at upper crescent facing sky (toCenter.y > 0 is above)
+                if (toCenter.y > radius * 0.30 && abs(toCenter.x) < radius * 0.50) {
+                    float glint = smoothstep(0.60, 0.95, normDist) * smoothstep(0.0, 0.45, toCenter.y / radius);
+                    res.glint += pow(glint, 3.0) * 0.22 * rainFactor;
                 }
             }
 
-            // Wet refractive rivulet trickle trail behind sliding drop
-            if (toCenter.y > 0.0 && toCenter.y < 0.45 && abs(toCenter.x) < radius * 0.25) {
-                float trailFade = (1.0 - toCenter.y / 0.45) * smoothstep(radius * 0.25, 0.0, abs(toCenter.x));
-                res.uvOffset += float2(sin(toCenter.y * 35.0) * 0.003, -0.004) * (trailFade * rainFactor);
+            // Wet refractive rivulet trickle trail behind sliding drop (trail is above the drop: toCenter.y > 0)
+            if (toCenter.y > 0.0 && toCenter.y < 0.42 && abs(toCenter.x) < radius * 0.28) {
+                float trailFade = (1.0 - toCenter.y / 0.42) * smoothstep(radius * 0.28, 0.0, abs(toCenter.x));
+                res.uvOffset += float2(sin(toCenter.y * 42.0) * 0.0015, -0.0015) * (trailFade * rainFactor);
             }
         }
     }
 
-    // Layer 2: Resting micro-beads
+    // Layer 2: Resting micro-beads & condensation droplets
     {
-        float2 gridUv2 = aUv * 1.8;
+        float2 gridUv2 = aUv * 5.8;
         float2 id2 = floor(gridUv2);
         float2 f2 = frac(gridUv2) - 0.5;
 
         float n2 = frac(sin(dot(id2, float2(269.5, 183.3))) * 43758.5453);
-        if (n2 > (1.0 - rainFactor * 0.18)) {
-            float2 dropPos = (float2(frac(n2 * 13.1), frac(n2 * 71.7)) - 0.5) * 0.6;
+        if (n2 > (1.0 - rainFactor * 0.20)) {
+            float2 dropPos = (float2(frac(n2 * 13.1), frac(n2 * 71.7)) - 0.5) * 0.65;
             float2 toCenter2 = f2 - dropPos;
             float dist2 = length(toCenter2);
-            float radius2 = 0.025 + frac(n2 * 19.3) * 0.020;
+            float radius2 = 0.012 + frac(n2 * 19.3) * 0.011;
 
             if (dist2 < radius2) {
                 float normDist2 = dist2 / radius2;
                 float lens2 = sqrt(max(0.0, 1.0 - normDist2 * normDist2));
-                res.uvOffset += -toCenter2 * (1.0 - lens2) * (0.015 * rainFactor);
+                res.uvOffset += -toCenter2 * (1.0 - lens2) * (0.0040 * rainFactor);
 
                 // Meniscus edge darkening
-                float edge2 = smoothstep(0.75, 0.98, normDist2);
-                res.darkening += edge2 * 0.30 * rainFactor;
+                float edge2 = smoothstep(0.70, 0.98, normDist2);
+                res.darkening += edge2 * 0.22 * rainFactor;
 
-                // Subtle top crescent glint
-                if (toCenter2.y < -radius2 * 0.35 && abs(toCenter2.x) < radius2 * 0.45) {
-                    float glint2 = smoothstep(0.65, 0.95, normDist2) * smoothstep(0.0, -0.4, toCenter2.y / radius2);
-                    res.glint += pow(glint2, 3.0) * 0.15 * rainFactor;
+                // Subtle top crescent glint facing sky
+                if (toCenter2.y > radius2 * 0.30 && abs(toCenter2.x) < radius2 * 0.50) {
+                    float glint2 = smoothstep(0.60, 0.95, normDist2) * smoothstep(0.0, 0.45, toCenter2.y / radius2);
+                    res.glint += pow(glint2, 3.0) * 0.16 * rainFactor;
                 }
+            }
+        }
+    }
+
+    // Layer 3: Fine micro-spray spatter
+    {
+        float2 gridUv3 = aUv * 11.5;
+        float2 id3 = floor(gridUv3);
+        float2 f3 = frac(gridUv3) - 0.5;
+
+        float n3 = frac(sin(dot(id3, float2(419.1, 83.7))) * 43758.5453);
+        if (n3 > (1.0 - rainFactor * 0.14)) {
+            float2 dropPos3 = (float2(frac(n3 * 31.7), frac(n3 * 91.3)) - 0.5) * 0.70;
+            float dist3 = length(f3 - dropPos3);
+            float radius3 = 0.008 + frac(n3 * 7.1) * 0.007;
+
+            if (dist3 < radius3) {
+                float normDist3 = dist3 / radius3;
+                float lens3 = sqrt(max(0.0, 1.0 - normDist3 * normDist3));
+                res.uvOffset += -(f3 - dropPos3) * (1.0 - lens3) * (0.0022 * rainFactor);
+                res.darkening += smoothstep(0.70, 0.98, normDist3) * 0.15 * rainFactor;
             }
         }
     }
@@ -240,7 +262,7 @@ DropletResult sampleDroplets(float2 uv, float time, float rainFactor) {
 }
 
 // High-Quality Multi-Layer Cinematic Rain Streaks
-// Watery, translucent, needle-thin raindrops with physical wind drift and roof/cave occlusion
+// Watery, translucent, needle-thin raindrops falling downwards with physical wind drift and roof/cave occlusion
 void applyWateryRain(inout float3 exposedAcesCg, float2 uv, float time, float rainFactor, float depth) {
     if (rainFactor <= 0.02) return;
 
@@ -260,8 +282,9 @@ void applyWateryRain(inout float3 exposedAcesCg, float2 uv, float time, float ra
         float colSeed = frac(sin(colId * 127.1 + 31.7) * 43758.5453);
         if (colSeed < 0.28) {
             float speed = 18.0 + colSeed * 6.0;
-            float dropHeadY = frac(time * speed + colSeed * 23.4);
-            float distBehind = frac(dropHeadY - rUv.y);
+            // Negative time: raindrops fall downwards from sky (top) to ground (bottom)
+            float dropHeadY = frac(-time * speed + colSeed * 23.4);
+            float distBehind = frac(rUv.y - dropHeadY);
             float streakLen = 0.14;
             if (distBehind < streakLen) {
                 float yVal = smoothstep(streakLen, 0.0, distBehind) * smoothstep(0.0, 0.005, distBehind);
@@ -281,8 +304,8 @@ void applyWateryRain(inout float3 exposedAcesCg, float2 uv, float time, float ra
         float colSeed2 = frac(sin(colId2 * 269.5 + 183.3) * 43758.5453);
         if (colSeed2 < 0.36) {
             float speed2 = 24.0 + colSeed2 * 8.0;
-            float dropHeadY2 = frac(time * speed2 + colSeed2 * 37.1);
-            float distBehind2 = frac(dropHeadY2 - rUv2.y);
+            float dropHeadY2 = frac(-time * speed2 + colSeed2 * 37.1);
+            float distBehind2 = frac(rUv2.y - dropHeadY2);
             float streakLen2 = 0.09;
             if (distBehind2 < streakLen2) {
                 float yVal2 = smoothstep(streakLen2, 0.0, distBehind2) * smoothstep(0.0, 0.004, distBehind2);
@@ -302,8 +325,8 @@ void applyWateryRain(inout float3 exposedAcesCg, float2 uv, float time, float ra
         float colSeed3 = frac(sin(colId3 * 419.1 + 83.7) * 43758.5453);
         if (colSeed3 < 0.45) {
             float speed3 = 32.0 + colSeed3 * 10.0;
-            float dropHeadY3 = frac(time * speed3 + colSeed3 * 51.3);
-            float distBehind3 = frac(dropHeadY3 - rUv3.y);
+            float dropHeadY3 = frac(-time * speed3 + colSeed3 * 51.3);
+            float distBehind3 = frac(rUv3.y - dropHeadY3);
             float streakLen3 = 0.06;
             if (distBehind3 < streakLen3) {
                 float yVal3 = smoothstep(streakLen3, 0.0, distBehind3) * smoothstep(0.0, 0.003, distBehind3);

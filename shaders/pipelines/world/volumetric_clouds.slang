@@ -1136,53 +1136,65 @@ public float sampleCloudDensity(float3 worldPos, float bottomY, float topY, floa
 
 public float sampleCloudShadowAtWorldPos(float3 surfacePos, float3 lightDir, WorldPush pc) {
     uint dimId = (pc.flags >> 17u) & 0x03u;
-    if (dimId != 0u || pc.cloudSettings0.x < 0.5 || pc.cloudSettings0.w <= 0.001 || lightDir.y <= 0.05 || (pc.flags & 4u) == 0u) return 1.0;
+    if (dimId != 0u || pc.cloudSettings0.x < 0.5 || pc.cloudSettings0.w <= 0.001 || lightDir.y <= 0.01 || (pc.flags & 4u) == 0u) return 1.0;
 
     float3 absSurfacePos = surfacePos + float3(pc.cloudAnchor.x, pc.cloudAnchor.z, pc.cloudAnchor.y);
     float bottomY = pc.cloudSettings1.x;
     float baseThickness = max(pc.cloudSettings1.y, 48.0);
     float topY = bottomY + baseThickness;
-    if (absSurfacePos.y >= topY) return 1.0;
+
+    // Smooth continuous altitude and sun elevation transitions to eliminate harsh cutoffs
+    float altitudeFade = smoothstep(topY + 16.0, topY - 6.0, absSurfacePos.y);
+    float sunElevFade = smoothstep(0.01, 0.08, lightDir.y);
+    float weatherFade = 1.0 - clamp(pc.weatherParams.x * 0.85, 0.0, 0.90);
+    float shadowStrength = altitudeFade * sunElevFade * weatherFade;
+    if (shadowStrength <= 0.001) return 1.0;
 
     float absBottomY = bottomY;
     float absTopY = topY;
 
-    float distToCloud = (absBottomY - absSurfacePos.y) / lightDir.y;
+    float distToCloud = (absBottomY - absSurfacePos.y) / max(lightDir.y, 0.01);
     if (distToCloud < 0.0) distToCloud = 0.0;
     float3 cloudHit = absSurfacePos + lightDir * distToCloud;
 
     CloudWindState wind = computeCloudWind(pc);
     float shadowRes = pc.cloudTuning1.x;
 
+    const float2 filterOffsets[4] = {
+        float2(-0.5, -0.5),
+        float2( 0.5, -0.5),
+        float2(-0.5,  0.5),
+        float2( 0.5,  0.5)
+    };
+
     bool isBlocky = pc.cloudSettings1.z >= 0.5;
+    float tau = 0.0;
     if (isBlocky) {
         float voxelSize = clamp(pc.cloudTuning0.y, 6.0, 64.0);
         float edgeSoftness = clamp(pc.cloudTuning0.w, 0.02, 0.40);
         float fluffiness = clamp(pc.cloudTuning0.x, 0.0, 10.0);
-        float filterRadius = voxelSize * 0.35;
-        const float2 offsets[4] = {
-            float2(-0.5, -0.5),
-            float2( 0.5, -0.5),
-            float2(-0.5,  0.5),
-            float2( 0.5,  0.5)
-        };
-        float tau = 0.0;
+        float filterRadius = voxelSize * 0.40;
         for (int k = 0; k < 4; k++) {
-            float3 tapPos = cloudHit + float3(offsets[k].x, 0.0, offsets[k].y) * filterRadius;
+            float3 tapPos = cloudHit + float3(filterOffsets[k].x, 0.0, filterOffsets[k].y) * filterRadius;
             tau += sampleBlockySunOpticalDepth(tapPos, lightDir, absBottomY, absTopY,
                                                pc.cloudSettings0.w, pc.cloudSettings0.z, wind.macro,
                                                voxelSize, edgeSoftness, fluffiness, shadowRes);
         }
         tau *= 0.25;
-        float shadowTrans = clamp(exp(-max(0.0, tau) * 0.45), 0.0, 1.0);
-        return lerp(0.48, 1.0, shadowTrans);
     } else {
         float fluffiness = clamp(pc.cloudTuning0.x, 0.1, 10.0);
-        float tau = photonSunOpticalDepth(cloudHit, lightDir, absBottomY, absTopY, baseThickness,
+        float filterRadius = 24.0;
+        for (int k = 0; k < 4; k++) {
+            float3 tapPos = cloudHit + float3(filterOffsets[k].x, 0.0, filterOffsets[k].y) * filterRadius;
+            tau += photonSunOpticalDepth(tapPos, lightDir, absBottomY, absTopY, baseThickness,
                                           pc.cloudSettings0.w, pc.cloudSettings0.z, wind, fluffiness, shadowRes);
-        float shadowTrans = clamp(exp(-max(0.0, tau) * 0.45), 0.0, 1.0);
-        return lerp(0.48, 1.0, shadowTrans);
+        }
+        tau *= 0.25;
     }
+
+    float shadowTrans = clamp(exp(-max(0.0, tau) * 0.45), 0.0, 1.0);
+    float minCloudLight = lerp(1.0, 0.42, shadowStrength);
+    return lerp(minCloudLight, 1.0, shadowTrans);
 }
 
 public CloudResult marchClouds(float3 rayOrigin, float3 rayDir, float maxDistance,
