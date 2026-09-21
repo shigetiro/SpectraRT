@@ -45,29 +45,49 @@ void main(uint3 tid : SV_DispatchThreadID) {
 
     float centerLuma = luma(centerRaw.rgb);
 
-    // 1. Spatial 5x5 Cross-Bilateral Filter with Karis Firefly Suppression & Texture Edge-Stopping
+    // 3x3 neighborhood luminance analysis to clamp isolated Monte Carlo fireflies
+    float maxNeighborLuma = 0.0;
+    for (int fcdy = -1; fcdy <= 1; fcdy++) {
+        for (int fcdx = -1; fcdx <= 1; fcdx++) {
+            if (fcdx == 0 && fcdy == 0) continue;
+            int2 sp = clamp(pix + int2(fcdx, fcdy), int2(0), int2(width - 1, height - 1));
+            float l = luma(sourceImage[sp].rgb);
+            maxNeighborLuma = max(maxNeighborLuma, l);
+        }
+    }
+    // Clamping threshold: isolated single-ray spikes (fireflies) are clamped to 2.5x the brightest neighbor + headroom
+    float maxAllowedLuma = maxNeighborLuma * 2.5 + 0.3;
+    if (centerLuma > maxAllowedLuma) {
+        centerRaw.rgb *= (maxAllowedLuma / max(centerLuma, 1.0e-4));
+        centerLuma = maxAllowedLuma;
+    }
+
+    // 1. Spatial 5x5 Cross-Bilateral Filter with Karis Tonemapped Weighting & Luminance Edge-Stopping
     float3 sumColor = float3(0.0);
     float sumWeight = 0.0;
 
     // 5x5 Gaussian weights
     static const float kernel5[5] = { 0.06136, 0.24477, 0.38774, 0.24477, 0.06136 };
 
+    float tCenterLuma = centerLuma / (1.0 + centerLuma);
+
     for (int dy = -2; dy <= 2; dy++) {
         float wy = kernel5[dy + 2];
         for (int dx = -2; dx <= 2; dx++) {
             float wx = kernel5[dx + 2];
             int2 samplePix = clamp(pix + int2(dx, dy), int2(0), int2(width - 1, height - 1));
-            float3 c = sourceImage[samplePix].rgb;
+            float3 c = (dx == 0 && dy == 0) ? centerRaw.rgb : sourceImage[samplePix].rgb;
             float z = depthImage[samplePix];
             float3 n = normalImage[samplePix].xyz;
 
-            // Karis firefly suppression: prevent extreme Monte Carlo radiance spikes from dominating
+            // Karis tonemapped sample compression prevents extreme radiance spikes from dominating
             float sampleLuma = luma(c);
-            float fireflyWeight = 1.0 / (1.0 + sampleLuma);
+            float3 tonemappedSample = c / (1.0 + sampleLuma);
+            float tSampleLuma = sampleLuma / (1.0 + sampleLuma);
 
             // Luminance edge-stopping: protects high-contrast texture patterns (leaves, bark, masonry) from blur
-            float lumaDiff = abs(sampleLuma - centerLuma);
-            float wLuma = exp(-min(lumaDiff * lumaDiff * 4.0, 16.0));
+            float lumaDiff = abs(tSampleLuma - tCenterLuma);
+            float wLuma = exp(-min(lumaDiff * lumaDiff * 24.0, 16.0));
 
             // Depth edge-stopping (scale-invariant in reversed-Z)
             float wZ = 1.0;
@@ -87,15 +107,16 @@ void main(uint3 tid : SV_DispatchThreadID) {
             }
 
             // Center sample boost: ensures original high-frequency detail is preserved
-            float centerBoost = (dx == 0 && dy == 0) ? 3.0 : 1.0;
+            float centerBoost = (dx == 0 && dy == 0) ? 2.5 : 1.0;
 
-            float w = wZ * wN * wx * wy * fireflyWeight * wLuma * centerBoost;
-            sumColor += c * w;
+            float w = wZ * wN * wx * wy * wLuma * centerBoost;
+            sumColor += tonemappedSample * w;
             sumWeight += w;
         }
     }
 
-    float3 spatialColor = (sumWeight > 1.0e-5) ? (sumColor / sumWeight) : centerRaw.rgb;
+    float3 filteredTonemapped = (sumWeight > 1.0e-5) ? (sumColor / sumWeight) : (centerRaw.rgb / (1.0 + centerLuma));
+    float3 spatialColor = filteredTonemapped / max(1.0 - luma(filteredTonemapped), 1.0e-4);
 
     // 2. Temporal Reprojection with Bilinear History Fetch
     float2 historyPix = float2(pix) + motion;
@@ -123,7 +144,7 @@ void main(uint3 tid : SV_DispatchThreadID) {
         for (int cdy = -1; cdy <= 1; cdy++) {
             for (int cdx = -1; cdx <= 1; cdx++) {
                 int2 samplePix = clamp(pix + int2(cdx, cdy), int2(0), int2(width - 1, height - 1));
-                float3 sc = sourceImage[samplePix].rgb;
+                float3 sc = (cdx == 0 && cdy == 0) ? centerRaw.rgb : sourceImage[samplePix].rgb;
                 float3 ycocg = rgbToYCoCg(sc);
                 m1 += ycocg;
                 m2 += ycocg * ycocg;

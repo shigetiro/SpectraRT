@@ -30,7 +30,7 @@ public final class RtFsrUpscaler {
     private static final int FLAG_AUTO_EXPOSURE = 32;
     // bit0 HDR | bit3 DEPTH_INVERTED | bit4 DEPTH_INFINITE | bit5 AUTO_EXPOSURE = 57
     private static final int CONTEXT_FLAGS = 57;
-    private static final float CAMERA_NEAR = 0.05f;
+    private static final float CAMERA_NEAR = 0.08f;
 
     private FsrLibrary lib;
     private MemorySegment context = MemorySegment.NULL;
@@ -45,8 +45,12 @@ public final class RtFsrUpscaler {
     }
 
     public static boolean enabled() {
-        return SpectraRtConfig.Rt.Upscale.MODE.value() == SpectraRtConfig.UpscalerMode.FSR2
-                || SpectraRtConfig.Rt.Fsr.ENABLED.value();
+        SpectraRtConfig.UpscalerMode mode = SpectraRtConfig.Rt.Upscale.MODE.value();
+        return (mode == SpectraRtConfig.UpscalerMode.FSR2
+                || mode == SpectraRtConfig.UpscalerMode.TAAU
+                || SpectraRtConfig.Rt.Fsr.ENABLED.value()
+                || (mode == SpectraRtConfig.UpscalerMode.AUTO && !RtDlssSr.INSTANCE.isAvailable() && FsrRuntime.platformSupported()))
+                && FsrRuntime.platformSupported();
     }
 
     public static int quality() {

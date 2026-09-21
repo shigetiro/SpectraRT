@@ -1264,11 +1264,7 @@ public final class RtComposite {
         SpectraRtConfig.UpscalerMode upscaleMode = SpectraRtConfig.Rt.Upscale.MODE.value();
         int upscaleQuality = SpectraRtConfig.Rt.Upscale.QUALITY.value();
         float fsr1Scale = SpectraRtConfig.Rt.Fsr1.RENDER_SCALE.value();
-        boolean fsr2Enabled = (upscaleMode == SpectraRtConfig.UpscalerMode.FSR2
-                || upscaleMode == SpectraRtConfig.UpscalerMode.TAAU
-                || SpectraRtConfig.Rt.Fsr.ENABLED.value()
-                || (upscaleMode == SpectraRtConfig.UpscalerMode.AUTO && !RtDlssSr.INSTANCE.isAvailable() && FsrRuntime.platformSupported()))
-                && FsrRuntime.platformSupported();
+        boolean fsr2Enabled = RtFsrUpscaler.enabled();
 
         float giScale = SpectraRtConfig.Rt.Gi.RESOLUTION.get().scale;
         if (output != null && continuationQueue != null
@@ -1328,8 +1324,8 @@ public final class RtComposite {
         } else if (upscaleMode == SpectraRtConfig.UpscalerMode.TAAU) {
             float scale = switch (upscaleQuality) {
                 case 0 -> 1.0f;
-                case 1 -> 0.77f;
-                case 2 -> 0.67f;
+                case 1 -> 0.67f;
+                case 2 -> 0.59f;
                 case 3 -> 0.50f;
                 case 4 -> 0.33f;
                 default -> 0.67f;
@@ -1524,11 +1520,7 @@ public final class RtComposite {
             // RR drives the upscale: trace + jitter at render res, DLSS-RR denoises+upscales to display.
             // A debug view observes this ordinary path; it never changes jitter or disables RR.
             boolean rrPath = RtDlssRr.enabled();
-            boolean fsr2Path = (SpectraRtConfig.Rt.Upscale.MODE.value() == SpectraRtConfig.UpscalerMode.FSR2
-                    || SpectraRtConfig.Rt.Upscale.MODE.value() == SpectraRtConfig.UpscalerMode.TAAU
-                    || SpectraRtConfig.Rt.Fsr.ENABLED.value()
-                    || (SpectraRtConfig.Rt.Upscale.MODE.value() == SpectraRtConfig.UpscalerMode.AUTO && !RtDlssSr.INSTANCE.isAvailable() && FsrRuntime.platformSupported()))
-                    && FsrRuntime.platformSupported();
+            boolean fsr2Path = RtFsrUpscaler.enabled();
             float jitterX = 0f;
             float jitterY = 0f;
             if (rrPath || fsr2Path) {
@@ -1872,10 +1864,8 @@ public final class RtComposite {
                 if (denoiseActive && denoisePipeline != null && denoiseOutput != null) {
                     try (RtDebugLabels.Scope ignored = RtDebugLabels.scope(ctx, cmd, "spatiotemporal denoise");
                          RtFrameStats.Scope ignoredStats = RtFrameStats.FRAME.stage("frame.denoise")) {
-                        // When a temporal upscaler (FSR 2 / TAAU) is active, it handles multi-frame temporal accumulation
-                        // across jitter phases. The pre-upscaler denoiser runs purely in spatial filtering mode (alpha = 1.0f)
-                        // to clean Monte Carlo noise without blending different jitter phases and destroying sharpness.
-                        float alpha = fsr2Path ? 1.0f : (1.0f - Math.clamp(SpectraRtConfig.Rt.Denoise.FFX_TEMPORAL_WEIGHT_MAX.value(), 0.0f, 0.95f));
+                        // Spatiotemporal denoiser cleans 1 SPP Monte Carlo noise and suppresses fireflies before upscaling
+                        float alpha = 1.0f - Math.clamp(SpectraRtConfig.Rt.Denoise.FFX_TEMPORAL_WEIGHT_MAX.value(), 0.0f, 0.95f);
                         denoisePipeline.dispatch(cmd, renderW, renderH, denoiseOutput, output, gMotion, gDepth, gNormal, alpha);
                         upscaleSource = denoiseOutput;
                     }
