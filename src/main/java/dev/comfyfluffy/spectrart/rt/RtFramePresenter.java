@@ -54,13 +54,14 @@ public final class RtFramePresenter {
     public static volatile double totalPresentFps = 0.0;
     public static final RtFramePresenter INSTANCE = new RtFramePresenter();
 
-    private static final long ACQUIRE_TIMEOUT_NS = 10_000_000L; // 10ms non-blocking timeout
+    private static final long ACQUIRE_TIMEOUT_NS = 1_000_000_000L; // 1s timeout
 
     private static final long LOG_INTERVAL_NS = 1_000_000_000L;
 
     private long[] acquireSemaphores = new long[0];
     private long[] extraPresentSemaphores = new long[0];
     private int acquireCursor;
+    private int presentCursor;
     private boolean failed;
 
     // Frames acquired + recorded this frame, awaiting present at present() HEAD (after MC's submit flush).
@@ -105,6 +106,12 @@ public final class RtFramePresenter {
         if (failed || swapchain == 0L || srcImage == 0L || generatedCount <= 0) {
             return;
         }
+        if (swapchainImages.size() < generatedCount + 2) {
+            try {
+                Minecraft.getInstance().invalidateSurfaceConfiguration();
+            } catch (Throwable ignored) {
+            }
+        }
         try {
             ensureCapacity(device, swapchainImages.size() + 2, generatedCount);
             for (int i = 0; i < generatedCount; i++) {
@@ -130,12 +137,15 @@ public final class RtFramePresenter {
                     IntBuffer pIndex = stack.callocInt(1);
                     int r = KHRSwapchain.vkAcquireNextImageKHR(device.vkDevice(), swapchain, ACQUIRE_TIMEOUT_NS, acquireSem, 0L, pIndex);
                     if (r != VK10.VK_SUCCESS && r != 1000001003 /* SUBOPTIMAL */) {
+                        SpectraRtMod.LOGGER.warn("DLSS-FG: vkAcquireNextImageKHR returned {} on extra frame {}/{} (swapchain size {})",
+                                r, i + 1, generatedCount, swapchainImages.size());
                         break; // out-of-date/timeout: present what we have, let MC recover without deadlock
                     }
                     imageIndex = pIndex.get(0);
                 }
                 long dstImage = swapchainImages.getLong(imageIndex);
-                long presentSem = extraPresentSemaphores[i];
+                long presentSem = extraPresentSemaphores[presentCursor];
+                presentCursor = (presentCursor + 1) % extraPresentSemaphores.length;
                 recordBlit(enc, blitSrc, dstImage, copyW, copyH, acquireSem, presentSem);
 
                 pendingImageIndex[pendingCount] = imageIndex;
@@ -273,26 +283,34 @@ public final class RtFramePresenter {
             pendingImageIndex = new int[generatedCount];
             pendingPresentSem = new long[generatedCount];
         }
-        if (extraPresentSemaphores.length < generatedCount) {
+        int presentSemCount = Math.max(32, Math.max(semaphoreCount * 2, generatedCount * 4));
+        if (extraPresentSemaphores.length < presentSemCount) {
+            if (extraPresentSemaphores.length > 0) {
+                VK10.vkDeviceWaitIdle(device.vkDevice());
+            }
             for (long sem : extraPresentSemaphores) {
                 if (sem != 0L) {
                     VK10.vkDestroySemaphore(device.vkDevice(), sem, null);
                 }
             }
-            extraPresentSemaphores = new long[generatedCount];
+            extraPresentSemaphores = new long[presentSemCount];
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 VkSemaphoreCreateInfo sci = VkSemaphoreCreateInfo.calloc(stack).sType$Default();
                 LongBuffer p = stack.mallocLong(1);
-                for (int i = 0; i < generatedCount; i++) {
+                for (int i = 0; i < presentSemCount; i++) {
                     if (VK10.vkCreateSemaphore(device.vkDevice(), sci, null, p) != VK10.VK_SUCCESS) {
                         throw new IllegalStateException("vkCreateSemaphore(fg present) failed");
                     }
                     extraPresentSemaphores[i] = p.get(0);
                 }
             }
+            presentCursor = 0;
         }
         if (acquireSemaphores.length >= semaphoreCount) {
             return;
+        }
+        if (acquireSemaphores.length > 0) {
+            VK10.vkDeviceWaitIdle(device.vkDevice());
         }
         for (long sem : acquireSemaphores) {
             if (sem != 0L) {
@@ -328,6 +346,7 @@ public final class RtFramePresenter {
         acquireSemaphores = new long[0];
         extraPresentSemaphores = new long[0];
         acquireCursor = 0;
+        presentCursor = 0;
         pendingCount = 0;
     }
 }

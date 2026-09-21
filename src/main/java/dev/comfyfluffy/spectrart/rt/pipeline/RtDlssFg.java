@@ -59,7 +59,8 @@ public final class RtDlssFg {
     /** Requested generated-frame count (1 = 2x, 2 = 3x, 3 = 4x, 4 = 5x, 5 = 6x). */
     public int effectiveMultiFrameCount() {
         int requested = SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.value();
-        return Math.clamp(requested, 1, 5);
+        int max = multiFrameCountMax > 0 ? multiFrameCountMax : 5;
+        return Math.clamp(requested, 1, Math.min(5, max));
     }
 
     public boolean isReady() {

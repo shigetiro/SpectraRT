@@ -905,8 +905,14 @@ public class SpectraRtCustomSettingsScreen extends Screen {
                     case AMD_FSR3 -> "AMD FSR 3";
                 },
                 fg -> {
-                    SpectraRtConfig.Rt.Fg.MODE.set(fg);
-                    SpectraRtConfig.Rt.Fg.ENABLED.set(fg != SpectraRtConfig.FrameGenerator.OFF);
+                    if (SpectraRtConfig.Rt.Fg.MODE.value() != fg) {
+                        SpectraRtConfig.Rt.Fg.MODE.set(fg);
+                        SpectraRtConfig.Rt.Fg.ENABLED.set(fg != SpectraRtConfig.FrameGenerator.OFF);
+                        try {
+                            Minecraft.getInstance().invalidateSurfaceConfiguration();
+                        } catch (Throwable ignored) {
+                        }
+                    }
                 });
 
         addSlider("multi_frame_count", SettingCategory.UPSCALING, "Multi-Frame Count",
@@ -914,7 +920,16 @@ public class SpectraRtCustomSettingsScreen extends Screen {
                 FpsImpact.VERY_LOW, "~50 MB", "AI Multi-Frame", "dlss_upscaling", "multi frame count fps multiplier",
                 1, 5, 1, SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.get(), SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.defaultValue(),
                 v -> (int) (double) v + "x (" + ((int) (double) v + 1) + "x FPS)",
-                v -> SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.set((int) (double) v));
+                v -> {
+                    int count = (int) (double) v;
+                    if (SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.value() != count) {
+                        SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.set(count);
+                        try {
+                            Minecraft.getInstance().invalidateSurfaceConfiguration();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
 
         // ── 7. MATERIALS & PBR ────────────────────────────────────────────
         addEnumRadio("pbr_mode", SettingCategory.PBR, "PBR Mode",

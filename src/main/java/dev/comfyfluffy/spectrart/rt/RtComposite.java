@@ -2935,6 +2935,9 @@ public final class RtComposite {
                 && (count == 0 || fgInterp[0] != null)) {
             return;
         }
+        if (fgInterp.length > 0) {
+            ctx.waitIdle();
+        }
         for (RtImage img : fgInterp) {
             if (img != null) {
                 img.destroy();

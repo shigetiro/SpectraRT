@@ -190,7 +190,15 @@ public class SpectraRtConfigScreen {
                 .option(Option.<SpectraRtConfig.FrameGenerator>createBuilder()
                         .name(Component.literal("Frame Generation Mode"))
                         .description(OptionDescription.of(Component.literal("NVIDIA DLSS Frame Generation inserts AI optical flow frames into the Vulkan swapchain. Requires an NVIDIA RTX 40-Series or RTX 50-Series GPU.")))
-                        .binding(Binding.generic(SpectraRtConfig.FrameGenerator.OFF, SpectraRtConfig.Rt.Fg.MODE::value, SpectraRtConfig.Rt.Fg.MODE::set))
+                        .binding(Binding.generic(SpectraRtConfig.FrameGenerator.OFF, SpectraRtConfig.Rt.Fg.MODE::value, v -> {
+                            if (SpectraRtConfig.Rt.Fg.MODE.value() != v) {
+                                SpectraRtConfig.Rt.Fg.MODE.set(v);
+                                SpectraRtConfig.Rt.Fg.ENABLED.set(v != SpectraRtConfig.FrameGenerator.OFF);
+                                try {
+                                    Minecraft.getInstance().invalidateSurfaceConfiguration();
+                                } catch (Throwable ignored) {}
+                            }
+                        }))
                         .controller(opt -> EnumControllerBuilder.create(opt)
                                 .enumClass(SpectraRtConfig.FrameGenerator.class)
                                 .formatValue(e -> Component.literal(switch (e) {
@@ -202,7 +210,14 @@ public class SpectraRtConfigScreen {
                 .option(Option.<Integer>createBuilder()
                         .name(Component.literal("Multi-Frame Generation Count"))
                         .description(OptionDescription.of(Component.literal("Number of AI-generated frames inserted between each rendered frame (1 = 2x FPS, up to 5 = 6x FPS).")))
-                        .binding(Binding.generic(1, SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT::value, SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT::set))
+                        .binding(Binding.generic(1, SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT::value, v -> {
+                            if (SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.value() != v) {
+                                SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.set(v);
+                                try {
+                                    Minecraft.getInstance().invalidateSurfaceConfiguration();
+                                } catch (Throwable ignored) {}
+                            }
+                        }))
                         .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(1, 5).step(1).formatValue(v -> Component.literal(v + "x (" + (v + 1) + "x Total FPS)")))
                         .build());
 

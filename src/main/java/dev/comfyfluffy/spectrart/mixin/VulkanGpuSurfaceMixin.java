@@ -235,19 +235,16 @@ public abstract class VulkanGpuSurfaceMixin {
 					target = "Lorg/lwjgl/vulkan/KHRSwapchain;vkCreateSwapchainKHR(Lorg/lwjgl/vulkan/VkDevice;Lorg/lwjgl/vulkan/VkSwapchainCreateInfoKHR;Lorg/lwjgl/vulkan/VkAllocationCallbacks;Ljava/nio/LongBuffer;)I"))
 	private int spectrart$createSwapchainWithReflex(VkDevice device, VkSwapchainCreateInfoKHR pCreateInfo,
 			VkAllocationCallbacks pAllocator, LongBuffer pSwapchain) {
-		if (RtComposite.isFgEnabled()) {
-			try (MemoryStack stack = MemoryStack.stackPush()) {
-				org.lwjgl.vulkan.VkSurfaceCapabilitiesKHR caps = org.lwjgl.vulkan.VkSurfaceCapabilitiesKHR.calloc(stack);
-				if (KHRSurface.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
-						this.device.vkDevice().getPhysicalDevice(), this.surface, caps) == VK10.VK_SUCCESS) {
-					int max = caps.maxImageCount();
-					int generatedCount = RtComposite.effectiveFgMultiFrameCount();
-					int target = pCreateInfo.minImageCount() + (generatedCount * 2) + 2;
-					if (max > 0 && target > max) {
-						target = max;
-					}
-					pCreateInfo.minImageCount(target);
-				}
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			org.lwjgl.vulkan.VkSurfaceCapabilitiesKHR caps = org.lwjgl.vulkan.VkSurfaceCapabilitiesKHR.calloc(stack);
+			if (KHRSurface.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
+					this.device.vkDevice().getPhysicalDevice(), this.surface, caps) == VK10.VK_SUCCESS) {
+				int max = caps.maxImageCount();
+				int desired = Math.max(pCreateInfo.minImageCount(), 8);
+				int target = (max > 0) ? Math.min(max, desired) : desired;
+				pCreateInfo.minImageCount(target);
+				SpectraRtMod.LOGGER.info("Swapchain image count configured: target={}, surface min={}, surface max={}",
+						target, caps.minImageCount(), max);
 			}
 		}
 

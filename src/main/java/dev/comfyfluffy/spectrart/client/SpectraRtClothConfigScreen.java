@@ -5,6 +5,7 @@ import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
 import me.shedaniel.clothconfig2.impl.builders.SubCategoryBuilder;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -231,8 +232,13 @@ public class SpectraRtClothConfigScreen {
                     case NVIDIA_DLSSG -> "NVIDIA DLSS Frame Generation";
                 }))
                 .setSaveConsumer(v -> {
-                    SpectraRtConfig.Rt.Fg.MODE.set(v);
-                    SpectraRtConfig.Rt.Fg.ENABLED.set(v != SpectraRtConfig.FrameGenerator.OFF);
+                    if (SpectraRtConfig.Rt.Fg.MODE.value() != v) {
+                        SpectraRtConfig.Rt.Fg.MODE.set(v);
+                        SpectraRtConfig.Rt.Fg.ENABLED.set(v != SpectraRtConfig.FrameGenerator.OFF);
+                        try {
+                            Minecraft.getInstance().invalidateSurfaceConfiguration();
+                        } catch (Throwable ignored) {}
+                    }
                 })
                 .build());
 
@@ -248,7 +254,14 @@ public class SpectraRtClothConfigScreen {
                     default -> (count + 1) + "x (" + count + " generated)";
                 }))
                 .setRequirement(() -> SpectraRtConfig.Rt.Fg.MODE.value() != SpectraRtConfig.FrameGenerator.OFF)
-                .setSaveConsumer(v -> SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.set(v))
+                .setSaveConsumer(v -> {
+                    if (SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.value() != v) {
+                        SpectraRtConfig.Rt.Fg.MULTI_FRAME_COUNT.set(v);
+                        try {
+                            Minecraft.getInstance().invalidateSurfaceConfiguration();
+                        } catch (Throwable ignored) {}
+                    }
+                })
                 .build());
 
         upscaling.addEntry(entryBuilder.startBooleanToggle(
