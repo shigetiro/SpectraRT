@@ -1183,7 +1183,7 @@ public float sampleCloudShadowAtWorldPos(float3 surfacePos, float3 lightDir, Wor
         tau *= 0.25;
     } else {
         float fluffiness = clamp(pc.cloudTuning0.x, 0.1, 10.0);
-        float filterRadius = 24.0;
+        float filterRadius = 56.0;
         for (int k = 0; k < 4; k++) {
             float3 tapPos = cloudHit + float3(filterOffsets[k].x, 0.0, filterOffsets[k].y) * filterRadius;
             tau += photonSunOpticalDepth(tapPos, lightDir, absBottomY, absTopY, baseThickness,
@@ -1192,8 +1192,8 @@ public float sampleCloudShadowAtWorldPos(float3 surfacePos, float3 lightDir, Wor
         tau *= 0.25;
     }
 
-    float shadowTrans = clamp(exp(-max(0.0, tau) * 0.45), 0.0, 1.0);
-    float minCloudLight = lerp(1.0, 0.42, shadowStrength);
+    float shadowTrans = clamp(exp(-max(0.0, tau) * 0.35), 0.0, 1.0);
+    float minCloudLight = lerp(1.0, 0.55, shadowStrength);
     return lerp(minCloudLight, 1.0, shadowTrans);
 }
 

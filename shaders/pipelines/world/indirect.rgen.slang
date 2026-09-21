@@ -238,27 +238,16 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
                 }
                 return float3(0.0, 0.0, 0.0);
             }
-            // Underwater ambient ocean horizon & Snell window sky transition
+            // Underwater ambient ocean horizon (escaped to infinite water depth)
             if (medium.current.water) {
                 float3 biomeWaterColor = worldPush.waterParams.xyz;
-                float3 waterDeep = biomeWaterColor * (dominantRadiance * 0.30 + 0.12) * (day * 0.85 + 0.15);
+                float3 waterAmbient = biomeWaterColor * (max(celestial.illuminance.g, 0.05) * 0.15 + 0.10) * (day * 0.85 + 0.15);
                 bool isPrimaryWaterSegment = ((worldPush.flags & 1u) != 0u && bounce == 0)
                                           || ((worldPush.flags & 1u) == 0u && bounce == 1);
                 if (isPrimaryWaterSegment && (worldPush.flags & 32u) != 0u) {
                     L += throughput * marchUnderwaterLightShafts(ro, rd, 60.0, dominantLightDir, dominantRadiance, worldPush);
                 }
-                float3 sky = payloadSky();
-                bool canTraceClouds = (bounce == 0) || (diffuseBounces == 0 && bounce <= 1);
-                if (canTraceClouds && worldPush.cloudSettings0.x > 0.5 && worldPush.cloudSettings0.w > 0.001) {
-                    CloudResult cloud = marchClouds(ro, rd, 10000.0, worldPush, bounce == 0);
-                    if (cloud.distance > 0.0 && cloud.transmittance < 0.999) {
-                        float skyAtten = pow(clamp(cloud.transmittance, 0.0, 1.0), 2.2);
-                        sky = sky * skyAtten + cloud.radiance;
-                    }
-                }
-                float upBlend = smoothstep(0.05, 0.45, rd.y);
-                float3 waterUpSky = sky * clamp(biomeWaterColor * 1.5, float3(0.1), float3(1.0));
-                L += throughput * lerp(waterDeep, waterUpSky, upBlend);
+                L += throughput * waterAmbient;
                 break;
             }
 
@@ -288,8 +277,9 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
             float3 mediumTransmittance = exp(-medium.current.extinction * payload.hitT);
             if (medium.current.water) {
                 // In-scattering along the underwater ray path towards hit geometry:
-                // Prevents pitch-black voids in shadowed/deep water bodies
-                float3 waterAmbientColor = bt709ToAcesCg(float3(0.03, 0.28, 0.48)) * (max(celestial.illuminance.g, 0.05) * 0.25 + 0.12) * (day * 0.85 + 0.15);
+                // Naturally scatters the true biome water color into shadows and depth
+                float3 biomeWaterColor = worldPush.waterParams.xyz;
+                float3 waterAmbientColor = biomeWaterColor * (max(celestial.illuminance.g, 0.05) * 0.15 + 0.10) * (day * 0.85 + 0.15);
                 L += throughput * waterAmbientColor * (1.0 - mediumTransmittance);
             }
             throughput *= mediumTransmittance;

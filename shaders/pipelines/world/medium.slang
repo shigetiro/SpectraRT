@@ -5,7 +5,7 @@ import world_common;
 
 // Calibrated physical water absorption spectrum:
 // Natural baseline absorption preserving realistic biome water colors without neon turquoise/cyan distortion
-public static const float3 WATER_BASE_ABSORB = float3(0.080, 0.050, 0.018);
+public static const float3 WATER_BASE_ABSORB = float3(0.240, 0.160, 0.025);
 
 // Calibrated physical pure ice absorption spectrum:
 // Gently absorbs red to create crystal-clear glacial azure ice without crushing red or causing neon green!
@@ -14,12 +14,14 @@ public static const float3 ICE_ABSORB_COEFF = float3(0.065, 0.024, 0.008);
 public float3 waterExtinction(float3 tint, float clarity) {
     float c = clamp(clarity, 0.05, 1.0);
     // Reference distance at which the biome water color is achieved
-    float dVis = 3.5 + 12.5 * c;
-    float3 baseExtinction = WATER_BASE_ABSORB * (1.2 - 0.4 * c);
+    float dVis = 2.8 + 11.2 * c;
+    float3 baseExtinction = WATER_BASE_ABSORB * (1.3 - 0.5 * c);
     float3 tintClamped = clamp(tint, float3(0.02), float3(0.98));
     // Physically accurate Beer-Lambert extinction derived directly from the biome water tint
     float3 tintExtinction = -log(tintClamped) / dVis;
-    return max(tintExtinction + baseExtinction * 0.35, float3(0.040, 0.025, 0.010));
+    // Balance green and red extinction to prevent green runaway over yellow/brown dirt and sand
+    float3 balancedTintExtinction = float3(tintExtinction.r, max(tintExtinction.g, tintExtinction.r * 0.72), tintExtinction.b);
+    return max(balancedTintExtinction + baseExtinction * 0.40, float3(0.080, 0.055, 0.012));
 }
 
 public static const float VOLUME_TINT_REFERENCE_DISTANCE = 1.8; // blocks - rich stained glass color transmission
