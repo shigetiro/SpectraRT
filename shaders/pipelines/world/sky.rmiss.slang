@@ -739,6 +739,20 @@ void main(inout Payload payload) {
 
         // Detailed Textured Sun & Moon Discs (Overworld only)
         if (showCelestial) {
+            // Atmospheric Forward Mie Scattering Sun Halo (Solar Corona & Radiant Glare)
+            if (VdotS > 0.0 && sunUp > 0.001) {
+                float goldenHour = smoothstep(0.25, -0.05, sd.y);
+                float g = 0.82;
+                float g2 = g * g;
+                float miePhase = (1.0 - g2) / (4.0 * PI_CONST * pow(max(1.0 + g2 - 2.0 * g * VdotS, 1.0e-4), 1.5));
+                float wideGlare = pow(max(VdotS, 0.0), 12.0) * 0.45;
+                float innerCorona = pow(max(VdotS, 0.0), 96.0) * 2.5;
+                float3 sunTrans = sampleTransmittance(transmittanceLut, state.viewerRadiusKm, max(dir.y, 0.0));
+                float3 mieSunColor = lerp(float3(1.0, 0.94, 0.82), float3(1.6, 0.70, 0.25), goldenHour);
+                float3 mieGlare = state.sunIlluminance * sunTrans * mieSunColor * (miePhase * 0.022 + wideGlare + innerCorona) * (0.35 * celestialVisibility * sunUp);
+                col += mieGlare;
+            }
+
             float sunAngleCos = cos(SUN_DISC_HALF_ANG);
             if (VdotS > sunAngleCos) {
                 float3 sunDirNorm = normalize(sd);

@@ -660,25 +660,35 @@ CloudResult marchPhotonClouds(float3 rayOrigin, float3 rayDir, float maxDistance
 
     CelestialLight celestial = dominantCelestialLight(state, transmittanceLut);
 
-    bool isSunUp = (sunElev > -0.12);
-    float3 lightDir = celestial.dir;
+    // Clouds sit high in the atmosphere (200m - 2500m), where the geometric horizon dips significantly (~1.8 degrees).
+    // When the sun is near or slightly below the ground horizon (-0.08 to +0.05), clouds still receive direct sunset sunlight!
+    float cloudSunElev = sunElev + 0.038;
+    bool isSunHittingClouds = (cloudSunElev > -0.015);
+    float3 cloudSunTrans = sampleTransmittance(transmittanceLut, state.viewerRadiusKm + 1.5, max(cloudSunElev, 0.003));
+    float cloudSunGate = smoothstep(-0.015, 0.025, cloudSunElev);
+    float3 cloudSunIllum = state.sunIlluminance * cloudSunTrans * cloudSunGate;
 
-    float goldenHour = smoothstep(0.18, -0.02, sunElev);
-    float twilight = smoothstep(0.02, -0.16, sunElev);
+    float3 effectiveDirectIlluminance = (isSunHittingClouds && cloudSunGate > 0.001) ? max(celestial.illuminance, cloudSunIllum) : celestial.illuminance;
+    float3 lightDir = (isSunHittingClouds && cloudSunGate > 0.001) ? state.sunDir : celestial.dir;
+
+    bool isSunUp = (sunElev > -0.12 || isSunHittingClouds);
+
+    float goldenHour = smoothstep(0.24, -0.04, sunElev);
+    float twilight = smoothstep(0.04, -0.18, sunElev);
 
     float3 middayTint = float3(1.02, 1.00, 0.97);
-    float3 sunsetTint = float3(1.55, 0.84, 0.38);
-    float3 twilightTint = float3(1.25, 0.52, 0.28);
+    float3 sunsetTint = float3(1.85, 0.90, 0.35);
+    float3 twilightTint = float3(1.45, 0.55, 0.30);
     float3 moonTint = float3(0.85, 0.95, 1.15);
 
     float3 solarTint = lerp(middayTint, sunsetTint, goldenHour);
     solarTint = lerp(solarTint, twilightTint, twilight);
     float3 directLightTint = isSunUp ? solarTint : moonTint;
 
-    float3 sunRadiance = celestial.illuminance * directLightTint * (1.0 / CLOUD_PI);
+    float3 sunRadiance = effectiveDirectIlluminance * directLightTint;
 
-    float3 goldenRimColor = lerp(float3(1.0, 1.0, 1.0), float3(1.58, 0.92, 0.44), goldenHour);
-    goldenRimColor = lerp(goldenRimColor, float3(1.35, 0.60, 0.50), twilight);
+    float3 goldenRimColor = lerp(float3(1.0, 1.0, 1.0), float3(1.80, 0.95, 0.40), goldenHour);
+    goldenRimColor = lerp(goldenRimColor, float3(1.50, 0.60, 0.50), twilight);
 
     float stormFactor = clamp(pc.weatherParams.x + pc.weatherParams.y * 0.5, 0.0, 1.0);
     float stormDarkening = lerp(1.0, 0.20, stormFactor);
@@ -687,22 +697,22 @@ CloudResult marchPhotonClouds(float3 rayOrigin, float3 rayDir, float maxDistance
     float phase = photonDualLobePhase(cosTheta);
 
     float3 zenithSky = float3(0.20, 0.38, 0.88);
-    float3 zenithSunsetSky = float3(0.28, 0.20, 0.52);
+    float3 zenithSunsetSky = float3(0.40, 0.22, 0.58);
     float3 zenithNightSky = float3(0.10, 0.16, 0.26);
 
     float3 horizonSky = float3(0.38, 0.58, 0.92);
-    float3 horizonSunsetSky = float3(1.30, 0.55, 0.22);
+    float3 horizonSunsetSky = float3(2.20, 0.85, 0.30);
     float3 horizonNightSky = float3(0.08, 0.12, 0.22);
 
-    float skyIllum = max(dot(celestial.illuminance, float3(0.2126, 0.7152, 0.0722)) * 0.18, 0.04);
+    float skyIllum = max(dot(effectiveDirectIlluminance, float3(0.2126, 0.7152, 0.0722)) * 0.18, 0.06);
     float3 zenithAmbient = lerp(zenithSky, zenithSunsetSky, goldenHour);
-    zenithAmbient = lerp(zenithAmbient, zenithNightSky, nightFactor) * (skyIllum / CLOUD_PI) * 1.5 * stormDarkening;
+    zenithAmbient = lerp(zenithAmbient, zenithNightSky, nightFactor) * (skyIllum / CLOUD_PI) * 1.6 * stormDarkening;
 
     float3 horizonAmbient = lerp(horizonSky, horizonSunsetSky, goldenHour);
-    horizonAmbient = lerp(horizonAmbient, horizonNightSky, nightFactor) * (skyIllum / CLOUD_PI) * 1.6 * stormDarkening;
+    horizonAmbient = lerp(horizonAmbient, horizonNightSky, nightFactor) * (skyIllum / CLOUD_PI) * 2.0 * stormDarkening;
 
-    float3 groundAmbient = lerp(float3(0.32, 0.38, 0.45), float3(0.40, 0.22, 0.16), goldenHour);
-    groundAmbient = lerp(groundAmbient, float3(0.02, 0.03, 0.05), nightFactor) * (skyIllum / CLOUD_PI) * 0.85 * stormDarkening;
+    float3 groundAmbient = lerp(float3(0.32, 0.38, 0.45), float3(0.50, 0.25, 0.15), goldenHour);
+    groundAmbient = lerp(groundAmbient, float3(0.02, 0.03, 0.05), nightFactor) * (skyIllum / CLOUD_PI) * 0.90 * stormDarkening;
 
     CloudWindState wind = computeCloudWind(pc);
 
@@ -769,12 +779,14 @@ CloudResult marchPhotonClouds(float3 rayOrigin, float3 rayDir, float maxDistance
             float directT = max(beerLaw * 0.35, beerPowder);
 
             // Forward Mie silver lining: brilliant radiant halos around cloud edges facing the sun
-            float forwardScatterAngle = pow(max(0.0, cosTheta), 4.0);
-            float edgeTranslucency = exp(-cachedShadowTau * 1.3);
-            float silverLining = forwardScatterAngle * edgeTranslucency * 1.5;
+            // Physical diffraction spike through cloud water droplets (Airy forward lobe)
+            float forwardMieNarrow = pow(max(0.0, cosTheta), 32.0) * 14.0;
+            float forwardMieWide   = pow(max(0.0, cosTheta), 6.0)  * 3.5;
+            float edgeTranslucency = exp(-cachedShadowTau * 1.20);
+            float silverLining = (forwardMieNarrow + forwardMieWide + phase * 1.8) * edgeTranslucency;
 
             // Subsurface multi-scattering: forward-peaked and energy-preserving
-            float multiScatter = exp(-cachedShadowTau * 0.20) * 0.40;
+            float multiScatter = exp(-cachedShadowTau * 0.18) * 0.35;
 
             float3 directLight = sunRadiance * goldenRimColor *
                 (directT * phase * localSunOcclusion + silverLining + multiScatter) * stormDarkening;
@@ -986,8 +998,16 @@ CloudResult marchBlockyClouds(float3 rayOrigin, float3 rayDir, float maxDistance
     CelestialLight celestial = dominantCelestialLight(state, transmittanceLut);
 
     float sunElev = state.sunDir.y;
-    bool isSunUp = (sunElev > -0.12);
-    float3 lightDir = celestial.dir;
+    float cloudSunElev = sunElev + 0.038;
+    bool isSunHittingClouds = (cloudSunElev > -0.015);
+    float3 cloudSunTrans = sampleTransmittance(transmittanceLut, state.viewerRadiusKm + 1.5, max(cloudSunElev, 0.003));
+    float cloudSunGate = smoothstep(-0.015, 0.025, cloudSunElev);
+    float3 cloudSunIllum = state.sunIlluminance * cloudSunTrans * cloudSunGate;
+
+    float3 effectiveDirectIlluminance = (isSunHittingClouds && cloudSunGate > 0.001) ? max(celestial.illuminance, cloudSunIllum) : celestial.illuminance;
+    float3 lightDir = (isSunHittingClouds && cloudSunGate > 0.001) ? state.sunDir : celestial.dir;
+
+    bool isSunUp = (sunElev > -0.12 || isSunHittingClouds);
 
     // Atmospheric Spectral Coloring (Sunset, Twilight, Noon, Night)
     float goldenHour = smoothstep(0.45, -0.08, sunElev);
@@ -995,17 +1015,17 @@ CloudResult marchBlockyClouds(float3 rayOrigin, float3 rayDir, float maxDistance
     float nightFactor = smoothstep(-0.08, -0.25, sunElev);
 
     float3 middayTint = float3(1.00, 0.98, 0.95);
-    float3 sunsetTint = float3(1.35, 0.70, 0.25);
-    float3 twilightTint = float3(1.10, 0.45, 0.20);
+    float3 sunsetTint = float3(1.85, 0.90, 0.35);
+    float3 twilightTint = float3(1.45, 0.55, 0.30);
     float3 moonTint = float3(0.85, 0.95, 1.15);
 
     float3 solarTint = lerp(middayTint, sunsetTint, goldenHour);
     solarTint = lerp(solarTint, twilightTint, twilight);
     float3 directLightTint = isSunUp ? solarTint : moonTint;
 
-    float3 sunRadiance = celestial.illuminance * directLightTint * (1.0 / CLOUD_PI);
-    float3 goldenRimColor = lerp(float3(1.0, 1.0, 1.0), float3(1.50, 0.80, 0.35), goldenHour);
-    goldenRimColor = lerp(goldenRimColor, float3(1.30, 0.55, 0.45), twilight);
+    float3 sunRadiance = effectiveDirectIlluminance * directLightTint;
+    float3 goldenRimColor = lerp(float3(1.0, 1.0, 1.0), float3(1.80, 0.95, 0.40), goldenHour);
+    goldenRimColor = lerp(goldenRimColor, float3(1.50, 0.60, 0.50), twilight);
 
     float stormFactor = clamp(pc.weatherParams.x + pc.weatherParams.y * 0.5, 0.0, 1.0);
     float stormDarkening = lerp(1.0, 0.20, stormFactor);
@@ -1015,22 +1035,22 @@ CloudResult marchBlockyClouds(float3 rayOrigin, float3 rayDir, float maxDistance
 
     // Directional Atmosphere Sky Ambient
     float3 zenithSky = float3(0.25, 0.45, 0.95);
-    float3 zenithSunsetSky = float3(0.35, 0.25, 0.50);
+    float3 zenithSunsetSky = float3(0.40, 0.22, 0.58);
     float3 zenithNightSky = float3(0.12, 0.18, 0.28);
 
     float3 horizonSky = float3(0.45, 0.65, 0.98);
-    float3 horizonSunsetSky = float3(1.35, 0.60, 0.20);
+    float3 horizonSunsetSky = float3(2.20, 0.85, 0.30);
     float3 horizonNightSky = float3(0.10, 0.15, 0.24);
 
-    float skyIllum = max(dot(celestial.illuminance, float3(0.2126, 0.7152, 0.0722)) * 0.18, 0.04);
+    float skyIllum = max(dot(effectiveDirectIlluminance, float3(0.2126, 0.7152, 0.0722)) * 0.18, 0.06);
     float3 zenithAmbient = lerp(zenithSky, zenithSunsetSky, goldenHour);
-    zenithAmbient = lerp(zenithAmbient, zenithNightSky, nightFactor) * (skyIllum / CLOUD_PI) * 1.5 * stormDarkening;
+    zenithAmbient = lerp(zenithAmbient, zenithNightSky, nightFactor) * (skyIllum / CLOUD_PI) * 1.6 * stormDarkening;
 
     float3 horizonAmbient = lerp(horizonSky, horizonSunsetSky, goldenHour);
-    horizonAmbient = lerp(horizonAmbient, horizonNightSky, nightFactor) * (skyIllum / CLOUD_PI) * 1.6 * stormDarkening;
+    horizonAmbient = lerp(horizonAmbient, horizonNightSky, nightFactor) * (skyIllum / CLOUD_PI) * 2.0 * stormDarkening;
 
-    float3 groundAmbient = lerp(float3(0.35, 0.42, 0.50), float3(0.45, 0.25, 0.18), goldenHour);
-    groundAmbient = lerp(groundAmbient, float3(0.02, 0.03, 0.05), nightFactor) * (skyIllum / CLOUD_PI) * 0.85 * stormDarkening;
+    float3 groundAmbient = lerp(float3(0.35, 0.42, 0.50), float3(0.50, 0.25, 0.15), goldenHour);
+    groundAmbient = lerp(groundAmbient, float3(0.02, 0.03, 0.05), nightFactor) * (skyIllum / CLOUD_PI) * 0.90 * stormDarkening;
 
     CloudWindState cloudWind = computeCloudWind(pc);
     float2 wind = cloudWind.macro;
@@ -1067,12 +1087,15 @@ CloudResult marchBlockyClouds(float3 rayOrigin, float3 rayDir, float maxDistance
             float directT = max(beerLaw * 0.35, beerPowder);
 
             // Forward Mie scattering silver/golden rims on block corners
-            float forwardTranslucency = exp(-cachedShadowTau * 0.20) * 0.85 * max(0.0, cosTheta);
-            float multiScatter1 = exp(-cachedShadowTau * 0.08) * 0.55;
-            float multiScatter2 = exp(-cachedShadowTau * 0.02) * 0.35;
+            float forwardMieNarrow = pow(max(0.0, cosTheta), 32.0) * 12.0;
+            float forwardMieWide   = pow(max(0.0, cosTheta), 6.0)  * 3.0;
+            float edgeTranslucency = exp(-cachedShadowTau * 0.25);
+            float silverLining = (forwardMieNarrow + forwardMieWide + phase * 1.5) * edgeTranslucency;
+            float multiScatter1 = exp(-cachedShadowTau * 0.08) * 0.45;
+            float multiScatter2 = exp(-cachedShadowTau * 0.02) * 0.25;
 
             float3 directLight = sunRadiance * goldenRimColor *
-                ((directT + forwardTranslucency) * phase + (multiScatter1 + multiScatter2) * 0.32) * stormDarkening;
+                (directT * phase + silverLining + (multiScatter1 + multiScatter2) * 0.32) * stormDarkening;
 
             float h = clamp((absPos.y - bottomY) / max(topY - bottomY, 1.0), 0.0, 1.0);
             float ao = lerp(0.35, 1.0, exp(-cachedShadowTau * 0.25));
