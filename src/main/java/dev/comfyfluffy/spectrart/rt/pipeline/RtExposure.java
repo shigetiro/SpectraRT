@@ -389,6 +389,9 @@ public final class RtExposure {
         return a + t * (b - a);
     }
 
+    private static float smoothedNaturalEv = 12.5f;
+    private static long lastNaturalTimeNanos = 0L;
+
     private static float naturalEv() {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         var level = mc.level;
@@ -434,7 +437,17 @@ public final class RtExposure {
         float skyLightFactor = Math.clamp(skyLight / 15.0f, 0.0f, 1.0f);
         float caveEv = 4.2f;
 
-        return lerp(caveEv, outdoorEv, skyLightFactor);
+        float targetEv = lerp(caveEv, outdoorEv, skyLightFactor);
+        long now = System.nanoTime();
+        if (lastNaturalTimeNanos == 0L) {
+            smoothedNaturalEv = targetEv;
+        } else {
+            float dt = Math.clamp((now - lastNaturalTimeNanos) / 1.0e9f, 0.001f, 0.1f);
+            float alpha = 1.0f - (float) Math.exp(-dt / 0.75f);
+            smoothedNaturalEv = lerp(smoothedNaturalEv, targetEv, alpha);
+        }
+        lastNaturalTimeNanos = now;
+        return smoothedNaturalEv;
     }
 
     private static float manualEv() {

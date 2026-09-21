@@ -166,8 +166,10 @@ public PathSegment tracePrimary(PathSegment seg,
         float transmissionWeight = (1.0 - surfaceOpacity);
 
         if (bounce == 0) {
+            float rain = worldPush.weatherParams.x;
+            float waterRoughness = isWater ? clamp(rain * 0.04, 0.0, 0.04) : (isIce ? 0.12 : 0.04);
             gv_normal = facingNormal;
-            gv_rough = isWater ? 0.0 : (isIce ? 0.12 : 0.04);
+            gv_rough = waterRoughness;
             gv_albedo = isWater ? float3(0.0, 0.0, 0.0) : payloadAlbedo() * surfaceOpacity;
             gv_emissive = false;
             gv_hitCamRel = hitPos - worldPush.camOffset;

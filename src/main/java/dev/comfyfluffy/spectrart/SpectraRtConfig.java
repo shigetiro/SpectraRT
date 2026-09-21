@@ -946,20 +946,20 @@ public final class SpectraRtConfig {
         }
 
         public static final class Exposure {
-            public static final BooleanSetting AUTO_ENABLED = bool("spectrart.rt.exposure.autoEnabled", "exposure.auto-enabled", true);
-            public static final StringSetting MODE = string("spectrart.rt.exposure.mode", "exposure.mode", "auto", Exposure::sanitizeMode);
+            public static final BooleanSetting AUTO_ENABLED = bool("spectrart.rt.exposure.autoEnabled", "exposure.auto-enabled", false);
+            public static final StringSetting MODE = string("spectrart.rt.exposure.mode", "exposure.mode", "natural", Exposure::sanitizeMode);
             public static final FloatSetting MANUAL_EV = clampedFloat("spectrart.rt.exposure.manualEv", "exposure.manual-ev", 12.5f, -5.0f, 20.0f);
             public static final FloatSetting EV_BIAS = clampedFloat("spectrart.rt.exposure.evBias", "exposure.ev-bias", 0.0f, -5.0f, 5.0f);
             public static final FloatSetting ADAPT_SPEED = clampedFloat("spectrart.rt.exposure.adaptSpeed", "exposure.adapt-speed", 1.5f, 0.1f, 10.0f);
             public static final FloatSetting KEY = exposureScale("spectrart.rt.exposure.key", "exposure.key", 0.18f);
             public static final FloatSetting ADAPT_DARKEN = exposureScale("spectrart.rt.exposure.adaptDarken", "exposure.adapt-darken", 0.8f);
             public static final FloatSetting ADAPT_BRIGHTEN = exposureScale("spectrart.rt.exposure.adaptBrighten", "exposure.adapt-brighten", 0.4f);
-            public static final FloatSetting LOW_PERCENTILE = clampedFloat("spectrart.rt.exposure.lowPercentile", "exposure.low-percentile", 0.50f, 0.0f, 1.0f);
-            public static final FloatSetting HIGH_PERCENTILE = clampedFloat("spectrart.rt.exposure.highPercentile", "exposure.high-percentile", 0.95f, 0.0f, 1.0f);
+            public static final FloatSetting LOW_PERCENTILE = clampedFloat("spectrart.rt.exposure.lowPercentile", "exposure.low-percentile", 0.15f, 0.0f, 1.0f);
+            public static final FloatSetting HIGH_PERCENTILE = clampedFloat("spectrart.rt.exposure.highPercentile", "exposure.high-percentile", 0.85f, 0.0f, 1.0f);
             public static final IntSetting STRIDE = clampedInt("spectrart.rt.exposure.stride", "exposure.stride", 2, 1, 8);
             public static final FloatSetting CENTER_WEIGHT_SIGMA = clampedFloat("spectrart.rt.exposure.centerWeightSigma", "exposure.center-weight-sigma", 0.35f, 0.01f, 2.0f);
             public static final FloatSetting CENTER_WEIGHT_FLOOR = clampedFloat("spectrart.rt.exposure.centerWeightFloor", "exposure.center-weight-floor", 0.15f, 0.0f, 1.0f);
-            public static final FloatSetting SKY_WEIGHT_CAP = clampedFloat("spectrart.rt.exposure.skyWeightCap", "exposure.sky-weight-cap", 0.25f, 0.0f, 1.0f);
+            public static final FloatSetting SKY_WEIGHT_CAP = clampedFloat("spectrart.rt.exposure.skyWeightCap", "exposure.sky-weight-cap", 0.05f, 0.0f, 1.0f);
             public static final FloatSetting EMISSIVE_WEIGHT_CAP = clampedFloat("spectrart.rt.exposure.emissiveWeightCap", "exposure.emissive-weight-cap", 0.10f, 0.0f, 1.0f);
             public static final BooleanSetting PRE_EXPOSURE = bool("spectrart.rt.exposure.preExposure", "exposure.pre-exposure", false);
 
@@ -981,7 +981,7 @@ public final class SpectraRtConfig {
                 if ("auto".equalsIgnoreCase(value)) return "auto";
                 if ("natural".equalsIgnoreCase(value)) return "natural";
                 if ("manual".equalsIgnoreCase(value)) return "manual";
-                return "auto";
+                return "natural";
             }
 
             public static ExposureMode getExposureMode() {

@@ -240,7 +240,8 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
             }
             // Underwater ambient ocean horizon & Snell window sky transition
             if (medium.current.water) {
-                float3 waterDeep = bt709ToAcesCg(float3(0.02, 0.42, 0.70)) * (dominantRadiance * 0.40 + 0.15) * (day * 0.85 + 0.15);
+                float3 biomeWaterColor = worldPush.waterParams.xyz;
+                float3 waterDeep = biomeWaterColor * (dominantRadiance * 0.30 + 0.12) * (day * 0.85 + 0.15);
                 bool isPrimaryWaterSegment = ((worldPush.flags & 1u) != 0u && bounce == 0)
                                           || ((worldPush.flags & 1u) == 0u && bounce == 1);
                 if (isPrimaryWaterSegment && (worldPush.flags & 32u) != 0u) {
@@ -256,7 +257,8 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
                     }
                 }
                 float upBlend = smoothstep(0.05, 0.45, rd.y);
-                L += throughput * lerp(waterDeep, sky * float3(0.4, 0.85, 1.0), upBlend);
+                float3 waterUpSky = sky * clamp(biomeWaterColor * 1.5, float3(0.1), float3(1.0));
+                L += throughput * lerp(waterDeep, waterUpSky, upBlend);
                 break;
             }
 

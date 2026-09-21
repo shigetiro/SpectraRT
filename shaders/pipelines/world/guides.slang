@@ -115,14 +115,16 @@ public float2 resolveSpecularGuides(SpecSurface surface, float3 primaryDir,
             RAY_TMIN, specDir, 10000.0,
             max(length(surface.camRel) * primaryConeSpread, RAY_CONE_MIN_WIDTH),
             max(primaryConeSpread, RAY_CONE_MIN_SPREAD));
-    float3 reflectedHit;
-    float3 reflectedMotionPrev;
+    float3 planeN = length(surface.biasNormal) >= 0.5
+            ? normalize(surface.biasNormal)
+            : (length(surface.previousNormal) >= 0.5 ? normalize(surface.previousNormal) : n);
+
     if (payload.hitT > 0.0) {
-        reflectedHit = surfacePos + specDir * payload.hitT;
+        float3 reflectedHit = surfacePos + specDir * payload.hitT;
         uint reflectedMaterial = payloadMaterial();
         // Closest-hit writes motionPrev for every material. Terrain/water are zero; dynamic opaque and
         // dielectric entities carry their per-vertex/object displacement.
-        reflectedMotionPrev = payload.motionPrev;
+        float3 reflectedMotionPrev = payload.motionPrev;
         if (surface.roughness <= MIRROR_ALPHA_MAX
                 && (reflectedMaterial == MATERIAL_OPAQUE
                     || reflectedMaterial == MATERIAL_PARTICLE)
@@ -135,21 +137,24 @@ public float2 resolveSpecularGuides(SpecSurface surface, float3 primaryDir,
                 specAlbedo = surface.albedo * reflectedDiffuse;
             }
         }
+        // For planar reflectors (e.g. water bodies), mirror across the stable geometric surface plane (biasNormal)
+        // to prevent ripple micro-facets from injecting wild supersonic motion vectors into the temporal denoiser
+        bool prevValid;
+        float2 prevNdc = previousReflectionNdc(
+                surfacePos, planeN, surface.motionPrev,
+                reflectedHit, reflectedMotionPrev, prevValid);
+        float2 motion = prevValid ? (prevNdc - currentNdc) * 0.5 * size : float2(0.0, 0.0);
+        return clamp(motion, float2(-24.0), float2(24.0));
     } else {
-        reflectedHit = surfacePos + specDir * 1.0e6;
-        reflectedMotionPrev = float3(0.0, 0.0, 0.0);
+        // Sky hit: reflected radiance is at infinity. Rotational reprojection of virtual view direction
+        // prevents numerical explosion and temporal boiling under DLSS-RR.
+        float3 virtualDir = reflect(specDir, planeN);
+        float4 clip = mul(worldPush.prevViewProj, float4(virtualDir, 0.0));
+        bool prevValid = clip.w > 0.0;
+        float2 prevNdc = prevValid ? (clip.xy / clip.w) : currentNdc;
+        float2 motion = prevValid ? (prevNdc - currentNdc) * 0.5 * size : float2(0.0, 0.0);
+        return clamp(motion, float2(-24.0), float2(24.0));
     }
-    // For planar reflectors (e.g. water bodies), mirror across the stable geometric surface plane (biasNormal)
-    // to prevent ripple micro-facets from injecting wild supersonic motion vectors into the temporal denoiser
-    float3 planeN = length(surface.biasNormal) >= 0.5
-            ? normalize(surface.biasNormal)
-            : (length(surface.previousNormal) >= 0.5 ? normalize(surface.previousNormal) : n);
-    bool prevValid;
-    float2 prevNdc = previousReflectionNdc(
-            surfacePos, planeN, surface.motionPrev,
-            reflectedHit, reflectedMotionPrev, prevValid);
-    float2 motion = prevValid ? (prevNdc - currentNdc) * 0.5 * size : float2(0.0, 0.0);
-    return clamp(motion, float2(-24.0), float2(24.0));
 }
 
 public void setTransmissionGuide(float3 hitCamRel, float3 motionPrev, float3 normal,

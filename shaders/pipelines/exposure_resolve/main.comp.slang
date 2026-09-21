@@ -80,9 +80,13 @@ void main() {
     }
     float rawTotal = surfacePopulation + skyPopulation + emissivePopulation;
     float skyShare = rawTotal > 0.0 ? (skyPopulation / rawTotal) : 0.0;
-    // When looking mostly up at the sky, meter the sky naturally.
-    // When looking at terrain, cap sky to prevent bright sky from over-darkening terrain.
-    float skyCap = lerp(clamp(pc.skyWeightCap, 0.0, 1.0), 1.0, smoothstep(0.25, 0.70, skyShare));
+    float surfaceShare = rawTotal > 0.0 ? (surfacePopulation / rawTotal) : 0.0;
+    // When looking at terrain, strictly cap sky to prevent bright sky from over-darkening terrain.
+    // Only when almost the entire screen is sky (>92%) does sky metering smoothly take over.
+    float effectiveSkyCap = clamp(pc.skyWeightCap, 0.0, 0.05);
+    float skyCap = (surfaceShare > 0.02)
+            ? effectiveSkyCap
+            : lerp(effectiveSkyCap, 1.0, smoothstep(0.92, 0.99, skyShare));
     float emissiveCap = clamp(pc.emissiveWeightCap, 0.0, 1.0);
     float skyScale = 1.0;
     float emissiveScale = 1.0;
@@ -114,8 +118,8 @@ void main() {
     float population = surfacePopulation + skyPopulation * skyScale
             + emissivePopulation * emissiveScale;
     float total = max(population, 1.0);
-    float lowPercentile = clamp(min(pc.lowPercentile, pc.highPercentile), 0.0, 1.0);
-    float highPercentile = clamp(max(pc.lowPercentile, pc.highPercentile), 0.0, 1.0);
+    float lowPercentile = clamp(min(pc.lowPercentile, pc.highPercentile), 0.05, 0.20);
+    float highPercentile = clamp(max(pc.lowPercentile, pc.highPercentile), 0.75, 0.90);
     float lowCount = min(floor(total * lowPercentile), total - 1.0);
     float highCount = clamp(ceil(total * highPercentile), lowCount + 1.0, total);
 
