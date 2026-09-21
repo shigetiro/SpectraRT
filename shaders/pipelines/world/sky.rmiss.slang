@@ -36,8 +36,8 @@ static const float3 MOON_DISC_RAD = float3(0.45, 0.55, 0.75);
 static const float  SKY_SAT       = 1.2;
 static const float  SUN_DISC_HALF_ANG  = 0.00935 * 3.4; // Grand cinematic solar radius (~2.0 degrees)
 static const float  MOON_DISC_HALF_ANG = 0.00900 * 3.4; // Grand cinematic lunar radius
-static const float3 NIGHT_ZENITH_COL  = float3(0.00005, 0.00010, 0.00025);
-static const float3 NIGHT_HORIZON_COL = float3(0.00010, 0.00020, 0.00040);
+static const float3 NIGHT_ZENITH_COL  = float3(0.0010, 0.0020, 0.0055);
+static const float3 NIGHT_HORIZON_COL = float3(0.0022, 0.0038, 0.0080);
 
 float ozoneDensity(float h) {
     return max(0.0, 1.0 - abs(h - OZONE_CENTER_H_VAL) / OZONE_WIDTH_H_VAL);
@@ -339,7 +339,7 @@ float3 sampleAurora(float3 dir, float nightFactor, float time, float intensity, 
         col = lerp(colHigh, colApex, (hRatio - 0.65) / 0.35);
     }
 
-    float horizFade = smoothstep(0.01, 0.06, elev) * smoothstep(0.85, 0.45, elev);
+    float horizFade = smoothstep(0.01, 0.06, elev) * smoothstep(1.55, 1.15, elev);
     return col * (combinedRibbons * striations * surge * northMask * horizFade * nightFactor * intensity * 0.45);
 }
 
@@ -707,7 +707,7 @@ void main(inout Payload payload) {
         float lum = dot(col, float3(0.2126, 0.7152, 0.0722));
         col = max(lerp(float3(lum, lum, lum), col, SKY_SAT), float3(0.0, 0.0, 0.0));
         float up = clamp(dir.y, 0.0, 1.0);
-        float3 nightAmbient = lerp(NIGHT_HORIZON_COL, NIGHT_ZENITH_COL, up) * max(state.airglowLuminance * 2.0, 0.005);
+        float3 nightAmbient = lerp(NIGHT_HORIZON_COL, NIGHT_ZENITH_COL, up) * max(state.airglowLuminance * 80.0, 0.35);
         col += nightAmbient * (1.0 - day);
         col *= downFade;
         col = applyOverworldWeatherSky(col, dir, worldPush);
@@ -720,17 +720,17 @@ void main(inout Payload payload) {
         col += proceduralStars(dir, starBrightness, VdotS, worldPush.waterParams.w) * max(state.starLuminance, 10.0);
         if (day < 0.20 && (worldPush.flags & 512u) != 0u) {
             float nebIntensity = (1.0 - day * 5.0) * celestialVisibility * max(worldPush.weatherParams.z, 0.0);
-            col += sampleNebula(dir, nebIntensity, worldPush.waterParams.w, state.starAngle);
+            col += sampleNebula(dir, nebIntensity, worldPush.waterParams.w, state.starAngle) * 7.0;
         }
         if (day < 0.20 && (worldPush.flags & (1u << 30u)) != 0u) {
             float galaxyIntensity = (1.0 - day * 5.0) * celestialVisibility * max(worldPush.weatherParams.z, 0.0);
-            col += sampleMilkyWay(dir, galaxyIntensity, state.starAngle);
+            col += sampleMilkyWay(dir, galaxyIntensity, state.starAngle) * 6.0;
         }
         if (day < 0.20 && (worldPush.flags & 16384u) != 0u) {
             float aurFade = (1.0 - day * 5.0) * celestialVisibility;
             float aurIntensity = max(worldPush.weatherParams.w, 0.0);
             float aurSpeed = max(worldPush.cloudSettings1.w, 0.1);
-            col += sampleAurora(dir, aurFade, worldPush.waterParams.w, aurIntensity, aurSpeed);
+            col += sampleAurora(dir, aurFade, worldPush.waterParams.w, aurIntensity, aurSpeed) * 10.0;
         }
         if ((worldPush.flags & (1u << 31u)) != 0u) {
             float rainbowIntensity = max(worldPush.weatherParams.z, 0.0);

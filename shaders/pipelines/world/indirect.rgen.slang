@@ -22,7 +22,8 @@ import ao;
 // Volumetric Underwater Light Shafts (Sunbeams streaming down through the water surface with caustics)
 // Volumetric Underwater Light Shafts (Sunbeams streaming down through the water surface with caustics)
 float3 marchUnderwaterLightShafts(float3 rayOrigin, float3 rayDir, float segmentDist,
-                                  float3 lightDir, float3 lightRadiance, WorldPush pc) {
+                                  float3 lightDir, float3 lightRadiance, WorldPush pc,
+                                  int2 pix = int2(0, 0)) {
     if (lightDir.y <= 0.02) return float3(0.0);
     float rain = pc.weatherParams.x;
     float weatherFade = clamp(1.0 - rain * 1.5, 0.0, 1.0);
@@ -45,8 +46,10 @@ float3 marchUnderwaterLightShafts(float3 rayOrigin, float3 rayDir, float segment
     float backPhase = fogHgPhase(VdotL, -0.20);
     float phase = max(forwardPhase * 0.75 + backPhase * 0.25, 0.05);
 
-    const int steps = 4;
-    float dither = frac(sin(dot(rayDir.xy * 1000.0, float2(12.9898, 78.233)) + float(pc.frameIndex) * 0.6180339) * 43758.5453);
+    const int steps = 6;
+    float3 ignMagic = float3(0.06711056, 0.00583715, 52.9829189);
+    float2 ignCoord = float2(pix) + float2(float((pc.frameIndex * 3u) % 16u) * 0.754877666, float((pc.frameIndex * 5u) % 16u) * 0.56984029);
+    float dither = frac(ignMagic.z * frac(dot(ignCoord, ignMagic.xy)));
 
     float3 accumulatedShafts = float3(0.0);
 
@@ -266,7 +269,7 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
 
             // Atmospheric Fog, 3D God Rays, and Shader Rain along sky rays (primary camera ray only)
             if (bounce == 0 && !medium.current.water) {
-                applyFogSegment(ro, rd, 10000.0, bounce, worldPush, dominantLightDir, dominantRadiance, true, sky, throughput);
+                applyFogSegment(ro, rd, 10000.0, bounce, worldPush, dominantLightDir, dominantRadiance, true, sky, throughput, int2(pix));
             }
 
             L += throughput * sky; // Escaped to open sky
@@ -309,7 +312,7 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
 
         // Atmospheric Fog, 3D God Rays, and Shader Rain along primary camera ray in air
         if (bounce == 0 && !medium.current.water) {
-            applyFogSegment(ro, rd, payload.hitT, bounce, worldPush, dominantLightDir, dominantRadiance, false, L, throughput);
+            applyFogSegment(ro, rd, payload.hitT, bounce, worldPush, dominantLightDir, dominantRadiance, false, L, throughput, int2(pix));
         }
 
         // Volumetric Underwater Light Shafts along the primary water segment:
@@ -319,7 +322,7 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
             bool isPrimaryWaterSegment = ((worldPush.flags & 1u) != 0u && bounce == 0)
                                       || ((worldPush.flags & 1u) == 0u && bounce == 1);
             if (isPrimaryWaterSegment && payload.hitT > 0.05) {
-                L += throughput * marchUnderwaterLightShafts(ro, rd, payload.hitT, dominantLightDir, dominantRadiance, worldPush);
+                L += throughput * marchUnderwaterLightShafts(ro, rd, payload.hitT, dominantLightDir, dominantRadiance, worldPush, int2(pix));
             }
         }
 

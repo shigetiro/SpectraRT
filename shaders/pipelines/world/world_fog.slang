@@ -66,7 +66,8 @@ public float analyticFogOpticalDepth(float originY, float rayY, float distance, 
 // Volumetric Crepuscular Sunbeams (Continuous Power-Law Ray Marching with Colored Stained Glass Transmission)
 // Smoothly integrates near-camera window shafts and expansive landscape rays without artificial cutoffs or distance gates
 float3 marchVolumetricLightShafts(float3 rayOrigin, float3 rayDir, float maxDist,
-                                  float3 lightDir, float3 lightRadiance, WorldPush pc) {
+                                  float3 lightDir, float3 lightRadiance, WorldPush pc,
+                                  int2 pix = int2(0, 0)) {
     bool isHybridRt = (pc.flags & (1u << 24u)) != 0u;
     bool hybridShadows = (pc.flags & (1u << 25u)) != 0u;
     if (isHybridRt && !hybridShadows) return float3(0.0);
@@ -89,23 +90,25 @@ float3 marchVolumetricLightShafts(float3 rayOrigin, float3 rayDir, float maxDist
         if (cloudVis <= 0.005) return float3(0.0);
     }
 
-    // Spatial + temporal blue-noise-style jitter for smooth frame-to-frame reconstruction
-    float dither = frac(sin(dot(rayDir.xy * 1000.0, float2(12.9898, 78.233)) + float(pc.frameIndex) * 0.6180339) * 43758.5453);
+    // Screen-space Jimenez Interleaved Gradient Noise (IGN) with temporal R2 progression:
+    // Anti-correlated high-frequency blue-noise distribution eliminates grain, noise, and pixelation
+    float3 ignMagic = float3(0.06711056, 0.00583715, 52.9829189);
+    float2 ignCoord = float2(pix) + float2(float((pc.frameIndex * 3u) % 16u) * 0.754877666, float((pc.frameIndex * 5u) % 16u) * 0.56984029);
+    float dither = frac(ignMagic.z * frac(dot(ignCoord, ignMagic.xy)));
 
     float3 accumulatedBeams = float3(0.0);
     float beamDensity = 0.0095 * pc.fogParams.w;
 
-    // Single unified continuous loop: 8 steps sampled via power-law distribution (exponent 1.8).
-    // Near-field (windows, rooms, tree canopy) is densely sampled without any arbitrary 24m/30m gates,
-    // and far-field landscape rays transition smoothly with zero step count discontinuities or brightness jumps.
-    const int stepCount = 8;
+    // Unified continuous loop: 12 steps sampled via power-law distribution (exponent 1.8).
+    // Densely resolves fine window shafts and canopy god rays with zero step banding or pixelation.
+    const int stepCount = 12;
     float tMin = 0.4;
     float tMax = marchDist;
     float distSpan = tMax - tMin;
     if (distSpan <= 0.05) return float3(0.0);
 
     for (int i = 0; i < stepCount; i++) {
-        float u = (float(i) + 0.35 + dither * 0.45) / float(stepCount);
+        float u = (float(i) + 0.30 + dither * 0.40) / float(stepCount);
         float uPow = pow(u, 1.8);
         float t = tMin + distSpan * uPow;
         if (t >= tMax) break;
@@ -142,7 +145,8 @@ float3 marchVolumetricLightShafts(float3 rayOrigin, float3 rayDir, float maxDist
 public void applyFogSegment(float3 segmentOrigin, float3 rayDir, float segmentDistance,
                             int bounce, WorldPush wp, float3 lightDir, float3 lightRadiance,
                             bool isOpenSky,
-                            inout float3 radiance, inout float3 pathThroughput) {
+                            inout float3 radiance, inout float3 pathThroughput,
+                            int2 pix = int2(0, 0)) {
     if (segmentDistance <= 0.5) return;
 
     uint dimId = (wp.flags >> 17u) & 0x03u;
@@ -186,7 +190,7 @@ public void applyFogSegment(float3 segmentOrigin, float3 rayDir, float segmentDi
     // Volumetric Crepuscular God Rays: evaluated for Overworld towards sun
     if (dimId == 0u && bounce == 0 && wp.fogParams.w > 0.001 && lightDir.y > 0.01) {
         float maxBeamDist = isOpenSky ? 220.0 : min(segmentDistance, 220.0);
-        float3 beams = marchVolumetricLightShafts(segmentOrigin, rayDir, maxBeamDist, lightDir, lightRadiance, wp);
+        float3 beams = marchVolumetricLightShafts(segmentOrigin, rayDir, maxBeamDist, lightDir, lightRadiance, wp, pix);
         totalFogRadiance += beams;
     }
 
