@@ -28,15 +28,16 @@ public float waterWaveLodWeight(float wavelength, float footprint) {
 
 // Dynamically compute wind vector and strength from weather conditions
 float2 getDynamicWind(float rainFactor, float t) {
-    float angle = 0.35 + rainFactor * (0.65 + sin(t * 0.2) * 0.35);
-    return normalize(float2(cos(angle), sin(angle)));
+    // Stable prevailing wind vector for smooth, coherent wave travel without chaotic oscillation
+    float angle = 0.45;
+    return float2(cos(angle), sin(angle));
 }
 
 public void waterWaveSpectrum<let WITH_DT : int>(float2 p, float t, float footprint,
                                           out float2 grad, out float2 gradDt) {
     const float Q[8] = { 0.030, 0.035, 0.042, 0.050, 0.060, 0.065, 0.058, 0.038 };
     float rain = worldPush.weatherParams.x;
-    float windSpeedMult = 1.0 + rain * 1.2;
+    float windSpeedMult = 1.0 + rain * 0.15;
     t *= WAVE_SPEED * windSpeedMult;
     float2 windDir = getDynamicWind(rain, t);
 
@@ -72,7 +73,7 @@ public void waterWaveSpectrum<let WITH_DT : int>(float2 p, float t, float footpr
         float sinPh = sin(ph);
         float cosPh = cos(ph);
         float e = exp(S * (sinPh - 1.0));
-        float amplitude = lodWeight * (Q[i] / k) * S * (1.0 + rain * 0.85);
+        float amplitude = lodWeight * (Q[i] / k) * S * (1.0 + rain * 0.15);
         grad += amplitude * cosPh * e * dph;
         if (WITH_DT != 0) {
             gradDt += amplitude * e
@@ -88,7 +89,7 @@ public void waterWaveSpectrum<let WITH_DT : int>(float2 p, float t, float footpr
 public float2 waterWaveGrad(float2 p, float t, float footprint) {
     float2 grad, gradDt;
     waterWaveSpectrum<0>(p, t, footprint, grad, gradDt);
-    return grad;
+    return clamp(grad, float2(-0.12), float2(0.12));
 }
 
 public float2 waterWaveGrad(float2 p, float t) {
@@ -100,13 +101,13 @@ public float2 waterWaveGrad(float2 p, float t) {
 public float2 sampleRaindropRipples(float2 worldXZ, float t, float rain, float footprint = 0.0) {
     if (rain < 0.02) return float2(0.0, 0.0);
     // Smooth distance attenuation: prevent sub-pixel high-frequency aliasing on distant water
-    float lodFade = 1.0 / (1.0 + footprint * 35.0);
+    float lodFade = 1.0 / (1.0 + footprint * 40.0);
     if (lodFade < 0.01) return float2(0.0, 0.0);
 
     float2 totalGrad = float2(0.0, 0.0);
     for (int grid = 0; grid < 2; grid++) {
         float scale = (grid == 0) ? 2.6 : 3.8;
-        float speed = (grid == 0) ? 2.4 : 3.1;
+        float speed = (grid == 0) ? 2.0 : 2.6;
         float timeOffset = float(grid) * 3.41;
         float2 uv = worldXZ * scale + float2(timeOffset * 0.2, timeOffset * 0.15);
         float2 baseCell = floor(uv);
@@ -116,28 +117,29 @@ public float2 sampleRaindropRipples(float2 worldXZ, float t, float rain, float f
             for (int dx = -1; dx <= 1; dx++) {
                 float2 neighbor = float2(float(dx), float(dy));
                 float2 cell = baseCell + neighbor;
-                float2 h = frac(sin(float2(
-                    dot(cell, float2(127.1, 311.7)),
-                    dot(cell, float2(269.5, 183.3))
-                )) * 43758.5453);
+                uint2 u = uint2(int2(cell) + 32768);
+                uint h1 = u.x * 1597334677u ^ u.y * 3812015801u;
+                h1 = (h1 ^ (h1 >> 16u)) * 0x45d9f3bu;
+                h1 = (h1 ^ (h1 >> 16u)) * 0x45d9f3bu;
+                float2 h = float2(h1 & 0xFFFFu, (h1 >> 16u) & 0xFFFFu) / 65535.0;
 
                 float cycle = t * speed + h.x * 6.28318 + timeOffset;
                 float age = frac(cycle);
 
-                float2 dropCenter = neighbor + (h - 0.5) * 0.65;
+                float2 dropCenter = neighbor + (h - 0.5) * 0.60;
                 float2 toPixel = f - dropCenter;
                 float r = length(toPixel);
 
-                float r0 = age * 0.52;
+                float r0 = age * 0.48;
                 float dr = r - r0;
-                float ringWidth = 0.12;
+                float ringWidth = 0.14;
                 float ringDist = abs(dr);
 
                 if (ringDist < ringWidth && r >= 0.02) {
                     float window = smoothstep(ringWidth, 0.0, ringDist);
                     float wave = sin(dr * (PI / ringWidth)) * window;
                     float fadeIn = smoothstep(0.0, 0.12, age);
-                    float amp = wave * fadeIn * (1.0 - smoothstep(0.15, 0.95, age)) * exp(-r * 3.0);
+                    float amp = wave * fadeIn * (1.0 - smoothstep(0.20, 0.95, age)) * exp(-r * 3.2);
                     float2 dir = toPixel / r;
                     totalGrad += dir * amp;
                 }
@@ -145,7 +147,7 @@ public float2 sampleRaindropRipples(float2 worldXZ, float t, float rain, float f
         }
     }
     // Subtle physical ripple amplitude with distance LOD fade:
-    return totalGrad * (0.0055 * rain * lodFade);
+    return totalGrad * (0.0025 * rain * lodFade);
 }
 
 public void waterWaveGradTemporal(float2 p, float currentT, float previousT, float footprint,
@@ -160,8 +162,8 @@ public void waterWaveGradTemporal(float2 p, float currentT, float previousT, flo
         currentGrad += rGradCurr;
         previousGrad += rGradPrev;
     }
-    currentGrad = clamp(currentGrad, float2(-0.15), float2(0.15));
-    previousGrad = clamp(previousGrad, float2(-0.15), float2(0.15));
+    currentGrad = clamp(currentGrad, float2(-0.12), float2(0.12));
+    previousGrad = clamp(previousGrad, float2(-0.12), float2(0.12));
 }
 
 public float3 applyWaterWaves(float3 nGeo, float2 worldXZ, float t, float footprint) {
@@ -171,7 +173,7 @@ public float3 applyWaterWaves(float3 nGeo, float2 worldXZ, float t, float footpr
     if (rain > 0.02) {
         grad += sampleRaindropRipples(worldXZ, t, rain, footprint);
     }
-    grad = clamp(grad, float2(-0.15), float2(0.15));
+    grad = clamp(grad, float2(-0.12), float2(0.12));
     float3 up = normalize(float3(-grad.x, 1.0, -grad.y));
     return nGeo.y >= 0.0 ? up : -up;
 }
@@ -196,21 +198,18 @@ public WaterFoamResult sampleWaterFoam(float2 worldXZ, float t, float waterDepth
         return result;
     }
 
-    float slope = length(waveGrad);
-    // Breaker crest condition: only severe swells form whitecaps, never triggered by light rain ripples
-    float breakerMask = smoothstep(0.18, 0.28, slope);
-
-    // Shoreline wash condition: shallow water depth
+    // Shoreline wash condition: shallow water depth against terrain blocks
     float shoreWobble = sin(worldXZ.x * 0.8 + t * 1.5) * cos(worldXZ.y * 0.8 - t * 1.2) * 0.08;
     float effectiveDepth = max(0.0, waterDepth + shoreWobble);
-    float shoreMask = smoothstep(0.40, 0.02, effectiveDepth);
+    float shoreMask = smoothstep(0.35, 0.02, effectiveDepth);
 
-    float totalFoamPresence = max(shoreMask, breakerMask * 0.70) * horizontalFactor;
+    // Foam only forms at shallow shorelines, never across open water
+    float totalFoamPresence = shoreMask * horizontalFactor;
     if (totalFoamPresence < 0.01) {
         return result;
     }
 
-    // High-frequency cellular Voronoi bubbles (two octaves for bubbling lather)
+    // High-frequency cellular Voronoi bubbles
     float2 pFoam = worldXZ * 5.5 + float2(sin(t * 0.4), cos(t * 0.4)) * 0.2;
     float2 g = floor(pFoam);
     float2 f = frac(pFoam);
@@ -218,8 +217,11 @@ public WaterFoamResult sampleWaterFoam(float2 worldXZ, float t, float waterDepth
     for (int y = -1; y <= 1; y++) {
         for (int x = -1; x <= 1; x++) {
             float2 cell = float2(float(x), float(y));
-            float2 h = frac(sin(float2(dot(g + cell, float2(139.1, 281.7)), dot(g + cell, float2(317.5, 153.3)))) * 43758.5453);
-            float2 center = cell + 0.5 + 0.3 * sin(t * 1.8 + 6.2831 * h);
+            uint2 uF = uint2(int2(g + cell) + 32768);
+            uint hF = uF.x * 2246822519u ^ uF.y * 3266489917u;
+            hF = (hF ^ (hF >> 16u)) * 0x45d9f3bu;
+            float h = float(hF & 0xFFFFu) / 65535.0;
+            float2 center = cell + 0.5 + 0.25 * sin(t * 1.8 + 6.2831 * h);
             minDist = min(minDist, length(f - center));
         }
     }

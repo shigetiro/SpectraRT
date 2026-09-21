@@ -192,9 +192,7 @@ public PathSegment tracePrimary(PathSegment seg,
                     float2 currentGrad = waterWaveGrad(waterDomain, worldPush.waterParams.w);
                     WaterFoamResult foam = sampleWaterFoam(waterDomain, worldPush.waterParams.w, waterDepth, currentGrad, geometricNormal.y);
                     if (foam.foamMask > 0.01) {
-                        gv_albedo = lerp(gv_albedo, float3(0.92, 0.95, 0.98), foam.foamMask);
-                        gv_rough = lerp(gv_rough, 0.65, foam.foamMask);
-                        F = lerp(F, 0.25, foam.foamMask);
+                        gv_albedo = lerp(gv_albedo, float3(0.90, 0.93, 0.96), foam.foamMask * 0.70);
                     }
                 }
             }

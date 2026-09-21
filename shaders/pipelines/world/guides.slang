@@ -139,11 +139,14 @@ public float2 resolveSpecularGuides(SpecSurface surface, float3 primaryDir,
         reflectedHit = surfacePos + specDir * 1.0e6;
         reflectedMotionPrev = float3(0.0, 0.0, 0.0);
     }
-    float3 previousN = length(surface.previousNormal) >= 0.5
-            ? normalize(surface.previousNormal) : n;
+    // For planar reflectors (e.g. water bodies), mirror across the stable geometric surface plane (biasNormal)
+    // to prevent ripple micro-facets from injecting wild supersonic motion vectors into the temporal denoiser
+    float3 planeN = length(surface.biasNormal) >= 0.5
+            ? normalize(surface.biasNormal)
+            : (length(surface.previousNormal) >= 0.5 ? normalize(surface.previousNormal) : n);
     bool prevValid;
     float2 prevNdc = previousReflectionNdc(
-            surfacePos, previousN, surface.motionPrev,
+            surfacePos, planeN, surface.motionPrev,
             reflectedHit, reflectedMotionPrev, prevValid);
     float2 motion = prevValid ? (prevNdc - currentNdc) * 0.5 * size : float2(0.0, 0.0);
     return clamp(motion, float2(-24.0), float2(24.0));

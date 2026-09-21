@@ -198,10 +198,9 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
     int specularTransits = 0;
     float nextRayRoughness = 0.0;
 
-    // Shadow Resolution scaling (512 to 8192) and Render Distance unpacking
+    // Shadow Resolution scaling (512 to 8192)
     float rawShadowData = worldPush.cloudTuning1.x;
     float shadowRes = floor(rawShadowData);
-    float renderDistBlocks = max(round(frac(rawShadowData) * 10000.0), 160.0);
     float maxShadowDist = max(shadowRes * 1.5, 2500.0);
     float penumbraScale = (shadowRes <= 512.0) ? 2.2 : ((shadowRes <= 1024.0) ? 1.7 : ((shadowRes <= 2048.0) ? 1.35 : ((shadowRes <= 4096.0) ? 1.0 : 0.75)));
 
@@ -600,12 +599,7 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
                     if (canReceiveCloudShadow && max(vis.r, max(vis.g, vis.b)) > 0.001 && worldPush.cloudSettings0.w > 0.001 && (worldPush.flags & 4u) != 0u) {
                         vis *= sampleCloudShadowAtWorldPos(hitPos, lightDir, worldPush);
                     }
-
-                    // Smooth continuous distance falloff: eliminates chunk boundary shadow cutoffs on distant terrain
-                    float shadowFadeEnd = renderDistBlocks;
-                    float shadowFadeStart = max(renderDistBlocks * 0.70, renderDistBlocks - 64.0);
-                    float shadowFade = smoothstep(shadowFadeEnd, shadowFadeStart, shadowDist);
-                    vis = lerp(float3(1.0), vis, shadowFade);
+                    // Shadows remain fully visible across all distances without artificial termination
                 } else {
                     vis = isHybridRt ? float3(0.65) : float3(0.0);
                 }
@@ -745,10 +739,6 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
                 if (shadowBack.waterHitT > 0.0 && (worldPush.flags & 32u) != 0u) {
                     visB *= waterCaustic(shadowBackOrigin + lightDir * shadowBack.waterHitT, lightDir, shadowBack.waterHitT, rough, -n);
                 }
-                float shadowFadeEndB = renderDistBlocks;
-                float shadowFadeStartB = max(renderDistBlocks * 0.70, renderDistBlocks - 64.0);
-                float shadowFadeB = smoothstep(shadowFadeEndB, shadowFadeStartB, shadowDist);
-                visB = lerp(float3(1.0), visB, shadowFadeB);
                 if (max(visB.r, max(visB.g, visB.b)) > 0.0) {
                     float cosT = clamp(dot(lightDir, v), -1.0, 1.0);
                     float phase = max(0.08, hg(cosT, SSS_G));
