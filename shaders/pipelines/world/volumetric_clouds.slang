@@ -311,27 +311,26 @@ float cumulusCloudDensity(float3 absWorldPos, float bottomY, float topY,
     float l6Spread = 1.0 + 0.30 * (1.0 - clamp(h * 3.0, 0.0, 1.0));
     float3 pL6 = float3(advectedXZMacro * 0.0055 * l6Spread, (pTurb.y - localBottomY) * 0.010) + float3(0.0, 0.0, wind.morphMacro * 0.6);
     float l6Noise = cloudNoise3D(pL6);
-    float l6Density = l6Profile * (0.40 + 0.60 * smoothstep(0.25, 0.70, l6Noise)) * 1.35;
+    float l6Density = l6Profile * smoothstep(0.28, 0.68, l6Noise) * 1.35;
 
     // Layer 3: Main Cloud Body (Convective spheres modulated by cauliflower knuckles)
     float l3Profile = smoothstep(0.08, 0.25, h) * smoothstep(0.95, 0.65, h);
     float3 pBody = float3(advectedXZMacro * 0.012, (pTurb.y - localBottomY) * 0.018) + float3(0.0, wind.time * 0.004, wind.morphMacro);
     float bodyWorley = cloudWorley8(pBody);
     float bodyPerlin = cloudNoise3D(pBody * 0.85 + float3(4.1, -8.3, 11.7) + float3(0.0, 0.0, wind.time * 0.006));
-    float l3Shape = clamp(remap(bodyPerlin, (1.0 - (bodyWorley * 0.55 + cauliflower * 0.45)) * 0.25, 1.0, 0.0, 1.0), 0.0, 1.0);
-    float l3Density = l3Profile * (0.35 + 0.65 * smoothstep(0.20, 0.65, l3Shape)) * (1.25 + 0.35 * cauliflower);
+    float l3Shape = clamp(remap(bodyPerlin, (1.0 - (bodyWorley * 0.55 + cauliflower * 0.45)) * 0.35, 1.0, 0.0, 1.0), 0.0, 1.0);
+    float l3Density = l3Profile * smoothstep(0.25, 0.65, l3Shape) * (1.25 + 0.35 * cauliflower);
 
     // Layer 4: Upper Illuminated Lobes (Multi-octave cauliflower convolutions bubbling upward)
     float l4Profile = smoothstep(0.30, 0.55, h) * smoothstep(1.22, 0.80, h);
-    float l4Density = l4Profile * (0.30 + 0.70 * cauliflower) * 1.75;
+    float l4Density = l4Profile * cauliflower * 1.75;
 
-    // Layer 5: Cloud Surface Crevices & Billow Interstices (Guaranteed continuous solid core, no internal donut holes)
-    float convexCore = smoothstep(0.0, 0.18, h) * smoothstep(1.15, 0.70, h);
-    float solidBase = macroMask * convexCore;
-    float combinedMass = solidBase * 0.55 + max(l6Density, max(l3Density, l4Density)) * 0.75;
-    float coreProtection = smoothstep(0.20, 0.55, combinedMass);
-    float surfaceCrevice = (1.0 - cauliflower) * 0.10 * smoothstep(0.30, 0.85, h) * (1.0 - coreProtection);
-    float primaryDensity = clamp(combinedMass - surfaceCrevice, 0.0, 2.0) * macroMask;
+    // Layer 5: Cloud Surface Crevices & Billow Interstices
+    // Preserves solid continuous core in the cloud center without punching hollow holes
+    float combinedMass = max(l6Density, max(l3Density, l4Density));
+    float creviceDepth = (1.0 - cauliflower) * 0.12 * smoothstep(0.35, 0.85, h);
+    float erodedMass = max(0.0, combinedMass - creviceDepth);
+    float primaryDensity = erodedMass * macroMask;
 
     // Layer 2: Background Meso Cloud Formations (Full 3D cauliflower lobes for secondary clouds)
     float l2Profile = smoothstep(0.04, 0.22, h) * smoothstep(1.05, 0.65, h);
@@ -340,9 +339,8 @@ float cumulusCloudDensity(float3 absWorldPos, float bottomY, float topY,
     float mb1 = cloudWorley8(pMeso * 2.2 + float3(-5.3, 8.1, 14.7) + float3(0.0, 0.0, wind.morphMeso * 1.5));
     float mesoCauli = clamp(pow(clamp(remap(mb0 * 0.65 + mb1 * 0.35, 0.15, 0.85, 0.0, 1.0), 0.0, 1.0), knuckleContrast * 0.95), 0.0, 1.0);
     float l2Perlin = cloudNoise3D(pMeso * 0.65 + float3(18.2, -7.4, 3.9) + float3(0.0, 0.0, wind.time * 0.008));
-    float l2Shape = clamp(remap(l2Perlin, (1.0 - mesoCauli) * 0.25, 1.0, 0.0, 1.0), 0.0, 1.0);
-    float mesoCore = mesoMask * smoothstep(0.06, 0.22, h) * smoothstep(1.05, 0.60, h);
-    float l2Density = mesoCore * (0.45 + 0.55 * smoothstep(0.20, 0.65, l2Shape)) * (1.20 * mesoCauli + 0.25);
+    float l2Shape = clamp(remap(l2Perlin, (1.0 - mesoCauli) * 0.35, 1.0, 0.0, 1.0), 0.0, 1.0);
+    float l2Density = mesoMask * l2Profile * smoothstep(0.28, 0.68, l2Shape) * (1.30 * mesoCauli + 0.25);
 
     // Layer 1: Distant Micro Cloud Formations (Crisp, puffy detached cumulus humilis)
     float l1Profile = smoothstep(0.06, 0.25, h) * smoothstep(0.85, 0.55, h);
@@ -350,9 +348,8 @@ float cumulusCloudDensity(float3 absWorldPos, float bottomY, float topY,
     float microWorley = cloudWorley8(pMicro);
     float microCauli = clamp(pow(microWorley, knuckleContrast * 0.85), 0.0, 1.0);
     float l1Perlin = cloudNoise3D(pMicro * 0.7 + float3(-12.4, 25.1, 9.8) + float3(0.0, 0.0, wind.time * 0.014));
-    float l1Shape = clamp(remap(l1Perlin, (1.0 - microCauli) * 0.25, 1.0, 0.0, 1.0), 0.0, 1.0);
-    float microCore = microMask * smoothstep(0.08, 0.25, h) * smoothstep(0.85, 0.50, h);
-    float l1Density = microCore * (0.40 + 0.60 * smoothstep(0.20, 0.65, l1Shape)) * (1.10 * microCauli + 0.20);
+    float l1Shape = clamp(remap(l1Perlin, (1.0 - microCauli) * 0.35, 1.0, 0.0, 1.0), 0.0, 1.0);
+    float l1Density = microMask * l1Profile * smoothstep(0.30, 0.68, l1Shape) * (1.10 * microCauli + 0.20);
 
     // Blend all 6 volumetric structures into one continuous 3D cloud field
     float d = max(primaryDensity, max(l2Density, l1Density));
@@ -436,9 +433,8 @@ float sampleMultiLayerCloudDensity(float3 absWorldPos, float bottomY, float base
         float macroWeather = cloudNoise3D(float3(macroCellUV * 1.4 + float2(17.3, -29.1), wind.time * 0.0035));
         float macroFormation = macroWorley * (0.60 + 0.40 * macroWeather);
 
-        // Smooth proportional coverage thresholding
-        float effectiveCoverage = clamp(coverage, 0.02, 0.98);
-        float macroThresh = lerp(0.75, 0.10, effectiveCoverage);
+        // Linear, responsive coverage threshold
+        float macroThresh = 1.0 - clamp(coverage, 0.05, 0.95);
         float macroMask = smoothstep(macroThresh - 0.10, min(macroThresh + 0.12, 1.0), macroFormation);
 
         // Meso Formations (Medium Secondary Formations, cell size ~ 550m):
@@ -448,7 +444,7 @@ float sampleMultiLayerCloudDensity(float3 absWorldPos, float bottomY, float base
         float mesoWorley = clamp(remap(mesoWorleyRaw, 0.12, 0.78, 0.0, 1.0), 0.0, 1.0);
         float mesoWeather = cloudNoise3D(float3(mesoCellUV * 1.8 + float2(-11.5, 33.7), wind.time * 0.0075));
         float mesoFormation = mesoWorley * (0.55 + 0.45 * mesoWeather);
-        float mesoThresh = lerp(0.72, 0.12, effectiveCoverage * 0.92);
+        float mesoThresh = 1.0 - clamp(coverage * 0.92, 0.05, 0.95);
         float mesoMask = smoothstep(mesoThresh - 0.10, min(mesoThresh + 0.12, 1.0), mesoFormation);
 
         // Micro Formations (Small Detached Cloud Puffs, cell size ~ 250m):
@@ -457,7 +453,7 @@ float sampleMultiLayerCloudDensity(float3 absWorldPos, float bottomY, float base
         float microWorley = clamp(remap(microWorleyRaw, 0.12, 0.78, 0.0, 1.0), 0.0, 1.0);
         float microWeather = cloudNoise3D(float3(microCellUV * 1.2 + float2(29.8, -44.1), wind.time * 0.016));
         float microFormation = microWorley * (0.50 + 0.50 * microWeather);
-        float microThresh = lerp(0.68, 0.15, effectiveCoverage * 0.85);
+        float microThresh = 1.0 - clamp(coverage * 0.85, 0.05, 0.95);
         float microMask = smoothstep(microThresh - 0.08, min(microThresh + 0.10, 1.0), microFormation);
 
         float d = 0.0;
@@ -514,8 +510,7 @@ float sampleCoarseCloudDensity(float3 absWorldPos, float bottomY, float baseThic
     float macroWeather = cloudNoise3D(float3(macroCellUV * 1.4 + float2(17.3, -29.1), wind.time * 0.0035));
     float macroFormation = macroWorley * (0.60 + 0.40 * macroWeather);
 
-    float effectiveCoverage = clamp(coverage, 0.02, 0.98);
-    float macroThresh = lerp(0.75, 0.10, effectiveCoverage);
+    float macroThresh = 1.0 - clamp(coverage, 0.05, 0.95);
     float macroMask = smoothstep(macroThresh - 0.10, min(macroThresh + 0.12, 1.0), macroFormation);
 
     // Meso Formations (Layer 2):
@@ -525,7 +520,7 @@ float sampleCoarseCloudDensity(float3 absWorldPos, float bottomY, float baseThic
     float mesoWorley = clamp(remap(mesoWorleyRaw, 0.12, 0.78, 0.0, 1.0), 0.0, 1.0);
     float mesoWeather = cloudNoise3D(float3(mesoCellUV * 1.8 + float2(-11.5, 33.7), wind.time * 0.0075));
     float mesoFormation = mesoWorley * (0.55 + 0.45 * mesoWeather);
-    float mesoThresh = lerp(0.72, 0.12, effectiveCoverage * 0.92);
+    float mesoThresh = 1.0 - clamp(coverage * 0.92, 0.05, 0.95);
     float mesoMask = smoothstep(mesoThresh - 0.10, min(mesoThresh + 0.12, 1.0), mesoFormation);
 
     // Micro Formations (Layer 1):
@@ -534,7 +529,7 @@ float sampleCoarseCloudDensity(float3 absWorldPos, float bottomY, float baseThic
     float microWorley = clamp(remap(microWorleyRaw, 0.12, 0.78, 0.0, 1.0), 0.0, 1.0);
     float microWeather = cloudNoise3D(float3(microCellUV * 1.2 + float2(29.8, -44.1), wind.time * 0.016));
     float microFormation = microWorley * (0.50 + 0.50 * microWeather);
-    float microThresh = lerp(0.68, 0.15, effectiveCoverage * 0.85);
+    float microThresh = 1.0 - clamp(coverage * 0.85, 0.05, 0.95);
     float microMask = smoothstep(microThresh - 0.08, min(microThresh + 0.10, 1.0), microFormation);
 
     if (max(macroMask, max(mesoMask, microMask)) <= 0.001) return 0.0;
@@ -553,7 +548,7 @@ float sampleCoarseCloudDensity(float3 absWorldPos, float bottomY, float baseThic
     float3 pBody = float3(advectedXZMacro * 0.012, (pTurb.y - localBottomY) * 0.018) + float3(0.0, wind.time * 0.004, wind.morphMacro);
     float bodyWorley = cloudWorley8(pBody);
     float bodyPerlin = cloudNoise3D(pBody * 0.85 + float3(4.1, -8.3, 11.7) + float3(0.0, 0.0, wind.time * 0.006));
-    float bodyShape = clamp(remap(bodyPerlin, (1.0 - bodyWorley) * 0.25, 1.0, 0.0, 1.0), 0.0, 1.0);
+    float bodyShape = clamp(remap(bodyPerlin, (1.0 - bodyWorley) * 0.30, 1.0, 0.0, 1.0), 0.0, 1.0);
 
     float boilTime = wind.time * 0.038;
     float3 convectiveOffset = float3(
@@ -566,12 +561,9 @@ float sampleCoarseCloudDensity(float3 absWorldPos, float bottomY, float baseThic
     float knuckleContrast = 0.85 + 0.55 * fluffiness;
     float cauliflower = clamp(pow(b0, knuckleContrast), 0.0, 1.0);
 
-    float convexCore = smoothstep(0.0, 0.18, h) * smoothstep(1.15, 0.70, h);
-    float solidBase = macroMask * convexCore;
-    float combined = solidBase * 0.55 + max(l6Profile * 1.35, max(l3Profile * smoothstep(0.20, 0.65, bodyShape) * 1.45, l4Profile * cauliflower * 1.70)) * 0.75;
-    float coreProtection = smoothstep(0.20, 0.55, combined);
-    float surfaceCrevice = (1.0 - cauliflower) * 0.10 * smoothstep(0.30, 0.85, h) * (1.0 - coreProtection);
-    float eroded = clamp(combined - surfaceCrevice, 0.0, 2.0);
+    float combined = max(l6Profile * 1.35, max(l3Profile * smoothstep(0.25, 0.65, bodyShape) * 1.45, l4Profile * cauliflower * 1.70));
+    float creviceDepth = (1.0 - cauliflower) * 0.12 * smoothstep(0.35, 0.85, h);
+    float eroded = max(0.0, combined - creviceDepth);
 
     float mesoApprox = mesoMask * smoothstep(0.04, 0.22, h) * smoothstep(1.05, 0.65, h) * 1.20;
     float microApprox = microMask * smoothstep(0.06, 0.25, h) * smoothstep(0.85, 0.55, h) * 0.85;
@@ -777,28 +769,26 @@ CloudResult marchPhotonClouds(float3 rayOrigin, float3 rayDir, float maxDistance
             float directT = max(beerLaw * 0.35, beerPowder);
 
             // Forward Mie silver lining: brilliant radiant halos around cloud edges facing the sun
-            float forwardScatterAngle = pow(max(0.0, cosTheta), 4.2);
-            float edgeTranslucency = exp(-cachedShadowTau * 1.4);
-            float silverLining = forwardScatterAngle * edgeTranslucency * 1.4;
+            float forwardScatterAngle = pow(max(0.0, cosTheta), 4.0);
+            float edgeTranslucency = exp(-cachedShadowTau * 1.3);
+            float silverLining = forwardScatterAngle * edgeTranslucency * 1.5;
 
-            // Physical multi-scattering cascades: light repeatedly bounces inside cloud droplets to illuminate all sides
-            float multiScatterDirect = exp(-cachedShadowTau * 0.22) * 0.65;
-            float multiScatterDeep   = exp(-cachedShadowTau * 0.07) * 0.45;
-            float isotropicSunScatter = (multiScatterDirect + multiScatterDeep) * 0.55;
+            // Subsurface multi-scattering: forward-peaked and energy-preserving
+            float multiScatter = exp(-cachedShadowTau * 0.20) * 0.40;
 
             float3 directLight = sunRadiance * goldenRimColor *
-                (directT * phase * localSunOcclusion + silverLining + isotropicSunScatter) * stormDarkening;
+                (directT * phase * localSunOcclusion + silverLining + multiScatter) * stormDarkening;
 
             // Luminous 3D self-shadowing & crevice ambient occlusion
             float h = clamp((absPos.y - absBottomY) / max(absTopY - absBottomY, 1.0), 0.0, 1.0);
             float underbellyShade = smoothstep(0.04, 0.40, h);
-            float creviceAO = exp(-density * (0.16 + 0.06 * clamp(fluffiness, 0.0, 6.0))) * exp(-cachedShadowTau * 0.22);
-            float ao = lerp(0.38, 1.0, creviceAO) * lerp(0.42, 1.0, underbellyShade);
+            float creviceAO = exp(-density * (0.18 + 0.08 * clamp(fluffiness, 0.0, 6.0))) * exp(-cachedShadowTau * 0.25);
+            float ao = lerp(0.30, 1.0, creviceAO) * lerp(0.36, 1.0, underbellyShade);
 
             // Ambient illumination: cool deep navy/slate underbellies
-            float3 ambientLight = (zenithAmbient * (0.45 + 0.55 * underbellyShade) +
-                                   horizonAmbient * (1.0 - underbellyShade) * 0.30 +
-                                   groundAmbient * (1.0 - underbellyShade) * 0.25) * ao;
+            float3 ambientLight = (zenithAmbient * (0.35 + 0.65 * underbellyShade) +
+                                   horizonAmbient * (1.0 - underbellyShade) * 0.25 +
+                                   groundAmbient * (1.0 - underbellyShade) * 0.20) * ao;
 
             // Thunderstorm Intra-Cloud Lightning Discharge:
             float flashFactor = (pc.weatherParams.y > 1.0) ? saturate((pc.weatherParams.y - 1.0) * 0.1) : 0.0;
