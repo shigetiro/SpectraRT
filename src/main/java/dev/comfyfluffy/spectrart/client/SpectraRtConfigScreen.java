@@ -137,7 +137,7 @@ public class SpectraRtConfigScreen {
                         .description(OptionDescription.of(Component.literal("NVIDIA DLSS uses Tensor Core Ray Reconstruction (RTX GPUs). TAAU provides high-quality GPU temporal reconstruction for all GPUs. Off renders native 1:1.")))
                         .binding(Binding.generic(SpectraRtConfig.UpscalerMode.DLSS_SR, SpectraRtConfig.Rt.Upscale.MODE::value, v -> {
                             SpectraRtConfig.Rt.Upscale.MODE.set(v);
-                            if (v == SpectraRtConfig.UpscalerMode.DLSS_SR) {
+                            if (v == SpectraRtConfig.UpscalerMode.DLSS_SR || v == SpectraRtConfig.UpscalerMode.AUTO) {
                                 SpectraRtConfig.Rt.DlssRr.MODE.set(SpectraRtConfig.Upscaler.DLSS);
                             } else {
                                 SpectraRtConfig.Rt.DlssRr.MODE.set(SpectraRtConfig.Upscaler.OFF);

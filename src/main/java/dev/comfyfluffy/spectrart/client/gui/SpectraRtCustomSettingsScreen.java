@@ -854,7 +854,7 @@ public class SpectraRtCustomSettingsScreen extends Screen {
                 },
                 mode -> {
                     SpectraRtConfig.Rt.Upscale.MODE.set(mode);
-                    if (mode == SpectraRtConfig.UpscalerMode.DLSS_SR) {
+                    if (mode == SpectraRtConfig.UpscalerMode.DLSS_SR || mode == SpectraRtConfig.UpscalerMode.AUTO) {
                         SpectraRtConfig.Rt.DlssRr.MODE.set(SpectraRtConfig.Upscaler.DLSS);
                     } else {
                         SpectraRtConfig.Rt.DlssRr.MODE.set(SpectraRtConfig.Upscaler.OFF);

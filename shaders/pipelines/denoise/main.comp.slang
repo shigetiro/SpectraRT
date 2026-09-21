@@ -43,13 +43,9 @@ void main(uint3 tid : SV_DispatchThreadID) {
 
     bool hasNormal = dot(centerNormal, centerNormal) > 0.1;
 
-    // 1. Spatial 5x5 Edge-Avoiding Cross-Bilateral Filter (Geometry Guided)
+    // 1. Spatial 5x5 Cross-Bilateral Filter with Karis Firefly Suppression
     float3 sumColor = float3(0.0);
     float sumWeight = 0.0;
-    
-    float3 m1 = float3(0.0);
-    float3 m2 = float3(0.0);
-    int sampleCount = 0;
 
     // 5x5 Gaussian weights
     static const float kernel5[5] = { 0.06136, 0.24477, 0.38774, 0.24477, 0.06136 };
@@ -63,50 +59,44 @@ void main(uint3 tid : SV_DispatchThreadID) {
             float z = depthImage[samplePix];
             float3 n = normalImage[samplePix].xyz;
 
+            // Karis firefly suppression: prevent extreme Monte Carlo radiance spikes from dominating
+            float sampleLuma = luma(c);
+            float fireflyWeight = 1.0 / (1.0 + sampleLuma);
+
             // Depth edge-stopping (scale-invariant in reversed-Z)
-            float depthDiff = abs(z - centerDepth) / max(centerDepth * 0.06 + 0.005, 0.002);
-            float wZ = (centerDepth > 0.0001 && z > 0.0001) ? exp(-min(depthDiff * depthDiff, 16.0)) : 1.0;
+            float wZ = 1.0;
+            if (centerDepth > 1.0e-5 && z > 1.0e-5) {
+                float depthDiff = abs(z - centerDepth) / max(centerDepth * 0.08 + 0.003, 0.001);
+                wZ = exp(-min(depthDiff * depthDiff, 16.0));
+            } else if (centerDepth > 1.0e-5 || z > 1.0e-5) {
+                // Strictly do not bleed across sky (z=0) and terrain (z>0) boundary
+                wZ = 0.0;
+            }
 
             // Normal edge-stopping
             float wN = 1.0;
             if (hasNormal && dot(n, n) > 0.1) {
                 float dotN = max(0.0, dot(n, centerNormal));
-                wN = pow(dotN, 24.0);
+                wN = pow(dotN, 8.0);
             }
 
-            float w = wZ * wN * wx * wy;
+            float w = wZ * wN * wx * wy * fireflyWeight;
             sumColor += c * w;
             sumWeight += w;
-
-            // Moments for variance bounding box in YCoCg space (using 3x3 inner core)
-            if (abs(dx) <= 1 && abs(dy) <= 1) {
-                float3 ycocg = rgbToYCoCg(c);
-                m1 += ycocg;
-                m2 += ycocg * ycocg;
-                sampleCount++;
-            }
         }
     }
 
-    float3 spatialColor = (sumWeight > 1e-4) ? (sumColor / sumWeight) : centerRaw.rgb;
-
-    // Variance bounding box in YCoCg space
-    float3 mu = m1 / float(max(1, sampleCount));
-    float3 sigma = sqrt(max(float3(0.0), (m2 / float(max(1, sampleCount))) - (mu * mu)));
-
-    // Motion-adaptive variance bounding box for rock-solid temporal stability during camera movement
-    float speed = length(motion);
-    float boxGamma = lerp(3.2, 5.5, clamp(speed * 0.15, 0.0, 1.0));
-    float3 boxMin = mu - sigma * boxGamma;
-    float3 boxMax = mu + sigma * boxGamma;
+    float3 spatialColor = (sumWeight > 1.0e-5) ? (sumColor / sumWeight) : centerRaw.rgb;
 
     // 2. Temporal Reprojection with Bilinear History Fetch
     float2 historyPix = float2(pix) + motion;
     int2 h00 = int2(floor(historyPix));
     int2 h11 = h00 + int2(1, 1);
 
+    bool inBounds = (h00.x >= 0 && h11.x < int(width) && h00.y >= 0 && h11.y < int(height));
+
     float4 denoised;
-    if (h00.x < 0 || h11.x >= int(width) || h00.y < 0 || h11.y >= int(height) || centerDepth <= 0.0001) {
+    if (!inBounds) {
         denoised = float4(spatialColor, 1.0);
     } else {
         float2 f = frac(historyPix);
@@ -116,18 +106,41 @@ void main(uint3 tid : SV_DispatchThreadID) {
         float4 s11 = historyImage[h11];
         float4 history = lerp(lerp(s00, s10, f.x), lerp(s01, s11, f.x), f.y);
 
-        if (history.a <= 0.0) {
-            denoised = float4(spatialColor, 1.0);
-        } else {
-            // Clamp history in YCoCg space to eliminate color flicker & artifacts
-            float3 historyYCoCg = rgbToYCoCg(history.rgb);
-            float3 clampedYCoCg = clamp(historyYCoCg, boxMin, boxMax);
-            float3 clampedHistory = max(float3(0.0), yCoCgToRgb(clampedYCoCg));
+        float prevHistoryLength = max(1.0, history.a);
 
-            float blendAlpha = lerp(clamp(pc.alpha, 0.03, 0.10), 0.06, clamp(speed * 0.10, 0.0, 1.0));
-            float3 blended = lerp(clampedHistory, spatialColor, blendAlpha);
-            denoised = float4(blended, 1.0);
+        // Moments for variance bounding box in YCoCg space (using 3x3 core)
+        float3 m1 = float3(0.0);
+        float3 m2 = float3(0.0);
+        for (int cdy = -1; cdy <= 1; cdy++) {
+            for (int cdx = -1; cdx <= 1; cdx++) {
+                int2 samplePix = clamp(pix + int2(cdx, cdy), int2(0), int2(width - 1, height - 1));
+                float3 sc = sourceImage[samplePix].rgb;
+                float3 ycocg = rgbToYCoCg(sc);
+                m1 += ycocg;
+                m2 += ycocg * ycocg;
+            }
         }
+        float3 mu = rgbToYCoCg(spatialColor);
+        float3 sigma = sqrt(max(float3(0.0), (m2 / 9.0) - (m1 * m1 / 81.0)));
+
+        float speed = length(motion);
+        // Generous box gamma to preserve temporal stability and avoid clipping Monte Carlo samples
+        float boxGamma = lerp(4.0, 7.0, clamp(speed * 0.10, 0.0, 1.0));
+        float3 boxMin = mu - sigma * boxGamma - float3(0.02, 0.01, 0.01);
+        float3 boxMax = mu + sigma * boxGamma + float3(0.02, 0.01, 0.01);
+
+        float3 historyYCoCg = rgbToYCoCg(history.rgb);
+        float3 clampedYCoCg = clamp(historyYCoCg, boxMin, boxMax);
+        float3 clampedHistory = max(float3(0.0), yCoCgToRgb(clampedYCoCg));
+
+        // History length tracking: accumulates up to 32 frames of light
+        float newHistoryLength = min(prevHistoryLength + 1.0, 32.0);
+        float baseAlpha = 1.0 / newHistoryLength;
+        float blendAlpha = lerp(baseAlpha, max(baseAlpha, 0.12), clamp(speed * 0.10, 0.0, 1.0));
+        blendAlpha = max(blendAlpha, pc.alpha);
+
+        float3 blended = lerp(clampedHistory, spatialColor, blendAlpha);
+        denoised = float4(blended, newHistoryLength);
     }
 
     if (any(isnan(denoised.rgb)) || any(isinf(denoised.rgb))) {

@@ -153,9 +153,9 @@ public class SpectraRtClothConfigScreen {
                 }))
                 .setSaveConsumer(v -> {
                     SpectraRtConfig.Rt.Upscale.MODE.set(v);
-                    if (v == SpectraRtConfig.UpscalerMode.DLSS_SR) {
+                    if (v == SpectraRtConfig.UpscalerMode.DLSS_SR || v == SpectraRtConfig.UpscalerMode.AUTO) {
                         SpectraRtConfig.Rt.DlssRr.MODE.set(SpectraRtConfig.Upscaler.DLSS);
-                    } else if (v == SpectraRtConfig.UpscalerMode.FSR2) {
+                    } else if (v == SpectraRtConfig.UpscalerMode.FSR2 || v == SpectraRtConfig.UpscalerMode.TAAU) {
                         SpectraRtConfig.Rt.DlssRr.MODE.set(SpectraRtConfig.Upscaler.FSR_2);
                     } else if (v == SpectraRtConfig.UpscalerMode.FSR1) {
                         SpectraRtConfig.Rt.DlssRr.MODE.set(SpectraRtConfig.Upscaler.FSR_1);

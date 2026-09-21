@@ -1265,6 +1265,7 @@ public final class RtComposite {
         int upscaleQuality = SpectraRtConfig.Rt.Upscale.QUALITY.value();
         float fsr1Scale = SpectraRtConfig.Rt.Fsr1.RENDER_SCALE.value();
         boolean fsr2Enabled = (upscaleMode == SpectraRtConfig.UpscalerMode.FSR2
+                || upscaleMode == SpectraRtConfig.UpscalerMode.TAAU
                 || SpectraRtConfig.Rt.Fsr.ENABLED.value()
                 || (upscaleMode == SpectraRtConfig.UpscalerMode.AUTO && !RtDlssSr.INSTANCE.isAvailable() && FsrRuntime.platformSupported()))
                 && FsrRuntime.platformSupported();
@@ -1324,6 +1325,17 @@ public final class RtComposite {
                 rw = Math.max(2, (int) (width / div));
                 rh = Math.max(2, (int) (height / div));
             }
+        } else if (upscaleMode == SpectraRtConfig.UpscalerMode.TAAU) {
+            float scale = switch (upscaleQuality) {
+                case 0 -> 1.0f;
+                case 1 -> 0.77f;
+                case 2 -> 0.67f;
+                case 3 -> 0.50f;
+                case 4 -> 0.33f;
+                default -> 0.67f;
+            };
+            rw = Math.max(2, (int) (width * scale));
+            rh = Math.max(2, (int) (height * scale));
         } else if (fsr2Enabled) {
             int[] optimal = RtFsrUpscaler.INSTANCE.queryRenderSize(width, height);
             if (optimal != null) {
@@ -1343,20 +1355,10 @@ public final class RtComposite {
             float scale = Math.clamp(fsr1Scale, 0.25f, 1.0f);
             rw = Math.max(2, (int) (width * scale));
             rh = Math.max(2, (int) (height * scale));
-        } else if (upscaleMode == SpectraRtConfig.UpscalerMode.TAAU) {
-            float scale = switch (upscaleQuality) {
-                case 0 -> 1.0f;
-                case 1 -> 0.77f;
-                case 2 -> 0.67f;
-                case 3 -> 0.50f;
-                case 4 -> 0.33f;
-                default -> 0.67f;
-            };
-            rw = Math.max(2, (int) (width * scale));
-            rh = Math.max(2, (int) (height * scale));
         }
 
-        if (giScale < 0.99f) {
+        // Only apply giScale when DLSS-RR is active — never compound-downscale Native 1:1, FSR, or TAAU
+        if (rrEnabled && upscaleMode == SpectraRtConfig.UpscalerMode.DLSS_SR && giScale < 0.99f) {
             rw = Math.max(2, (int) (rw * giScale));
             rh = Math.max(2, (int) (rh * giScale));
         }
@@ -1523,6 +1525,7 @@ public final class RtComposite {
             // A debug view observes this ordinary path; it never changes jitter or disables RR.
             boolean rrPath = RtDlssRr.enabled();
             boolean fsr2Path = (SpectraRtConfig.Rt.Upscale.MODE.value() == SpectraRtConfig.UpscalerMode.FSR2
+                    || SpectraRtConfig.Rt.Upscale.MODE.value() == SpectraRtConfig.UpscalerMode.TAAU
                     || SpectraRtConfig.Rt.Fsr.ENABLED.value()
                     || (SpectraRtConfig.Rt.Upscale.MODE.value() == SpectraRtConfig.UpscalerMode.AUTO && !RtDlssSr.INSTANCE.isAvailable() && FsrRuntime.platformSupported()))
                     && FsrRuntime.platformSupported();

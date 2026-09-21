@@ -24,7 +24,8 @@ import java.lang.foreign.ValueLayout;
 public final class RtDlssRr {
     public static final RtDlssRr INSTANCE = new RtDlssRr();
     public static boolean enabled() {
-        return SpectraRtConfig.Rt.DlssRr.MODE.value() == SpectraRtConfig.Upscaler.DLSS;
+        return SpectraRtConfig.Rt.DlssRr.MODE.value() == SpectraRtConfig.Upscaler.DLSS
+                || (SpectraRtConfig.Rt.Upscale.MODE.value() == SpectraRtConfig.UpscalerMode.AUTO && RtDlssSr.INSTANCE.isAvailable());
     }
 
     // DLSS feature flags. IsHDR (bit 0): color is scene-linear ACEScg HDR (rgba16f) — RR requires it ("HDR Color
