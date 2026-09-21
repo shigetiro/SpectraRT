@@ -63,8 +63,8 @@ public float analyticFogOpticalDepth(float originY, float rayY, float distance, 
     return min(tau, FOG_MAX_OPTICAL_DEPTH);
 }
 
-// Volumetric Crepuscular Sunbeams (Stratified Dual-Range Ray Marching with Colored Stained Glass Transmission)
-// Near-field captures indoor rooms and window beams; far-field captures landscape crepuscular rays
+// Volumetric Crepuscular Sunbeams (Continuous Power-Law Ray Marching with Colored Stained Glass Transmission)
+// Smoothly integrates near-camera window shafts and expansive landscape rays without artificial cutoffs or distance gates
 float3 marchVolumetricLightShafts(float3 rayOrigin, float3 rayDir, float maxDist,
                                   float3 lightDir, float3 lightRadiance, WorldPush pc) {
     bool isHybridRt = (pc.flags & (1u << 24u)) != 0u;
@@ -72,7 +72,7 @@ float3 marchVolumetricLightShafts(float3 rayOrigin, float3 rayDir, float maxDist
     if (isHybridRt && !hybridShadows) return float3(0.0);
     if (lightDir.y <= 0.01 || pc.fogParams.w <= 0.001) return float3(0.0);
 
-    float marchDist = min(maxDist, 200.0);
+    float marchDist = min(maxDist, 180.0);
     if (marchDist <= 0.4) return float3(0.0);
 
     float VdotL = dot(rayDir, lightDir);
@@ -81,70 +81,55 @@ float3 marchVolumetricLightShafts(float3 rayOrigin, float3 rayDir, float maxDist
     float backPhase = fogHgPhase(VdotL, -0.22);
     float phase = max(forwardPhase * 0.75 + backPhase * 0.25, 0.035);
 
-    // Fast analytic cloud shadow pre-check once before loop
+    // Continuous cloud shadow modulation: evaluated at the representative sightline volume midpoint
     float cloudVis = 1.0;
     if (pc.cloudSettings0.w > 0.001) {
-        cloudVis = sampleCloudShadowAtWorldPos(rayOrigin + lightDir * 32.0, lightDir, pc);
-        if (cloudVis <= 0.01) return float3(0.0);
+        float3 cloudProbePos = rayOrigin + rayDir * min(marchDist * 0.5, 45.0);
+        cloudVis = sampleCloudShadowAtWorldPos(cloudProbePos, lightDir, pc);
+        if (cloudVis <= 0.005) return float3(0.0);
     }
 
     // Spatial + temporal blue-noise-style jitter for smooth frame-to-frame reconstruction
     float dither = frac(sin(dot(rayDir.xy * 1000.0, float2(12.9898, 78.233)) + float(pc.frameIndex) * 0.6180339) * 43758.5453);
 
     float3 accumulatedBeams = float3(0.0);
-    float beamDensity = 0.0085 * pc.fogParams.w;
+    float beamDensity = 0.0095 * pc.fogParams.w;
 
-    // Dual-range division:
-    // Near-field (0.4m to 24.0m) covers indoor rooms, window openings, houses, and caves.
-    // Far-field (24.0m to marchDist) covers long-range landscape crepuscular rays.
-    float nearMax = min(marchDist, 24.0);
-    bool hasFarField = (marchDist > 24.0);
+    // Single unified continuous loop: 8 steps sampled via power-law distribution (exponent 1.8).
+    // Near-field (windows, rooms, tree canopy) is densely sampled without any arbitrary 24m/30m gates,
+    // and far-field landscape rays transition smoothly with zero step count discontinuities or brightness jumps.
+    const int stepCount = 8;
+    float tMin = 0.4;
+    float tMax = marchDist;
+    float distSpan = tMax - tMin;
+    if (distSpan <= 0.05) return float3(0.0);
 
-    // Indoor contrast multiplier: near-field interior beams have sharper contrast against dark interiors
-    float indoorBoost = (marchDist < 30.0) ? 1.6 : 1.0;
+    for (int i = 0; i < stepCount; i++) {
+        float u = (float(i) + 0.35 + dither * 0.45) / float(stepCount);
+        float uPow = pow(u, 1.8);
+        float t = tMin + distSpan * uPow;
+        if (t >= tMax) break;
 
-    // Near-field sampling: 4 steps dedicated to 0.4m - 24.0m
-    const int nearSteps = 4;
-    float tNear = 0.4;
-    for (int i = 0; i < nearSteps; i++) {
-        float fracStep = (float(i) + 0.3 + dither * 0.5) / float(nearSteps);
-        // Quadratic distribution in near-field so window proximity is densely sampled
-        float t = lerp(tNear, nearMax, fracStep * fracStep);
-        if (t >= nearMax) break;
-
-        float dt = (nearMax - tNear) / float(nearSteps) * (2.0 * fracStep);
+        // Exact analytical derivative of the power-law parameterization: dt = (tMax - tMin) * 1.8 * u^0.8 / N
+        float dt = (distSpan / float(stepCount)) * (1.8 * pow(u, 0.8));
         float3 samplePos = rayOrigin + rayDir * t;
 
-        VisibilityResult shadow = visibility(samplePos, lightDir, 260.0);
+        // Adaptive shadow ray length: limits traversal to loaded chunk bounds while ensuring full occlusion coverage
+        float shadowDist = min(160.0, 50.0 + t * 0.65);
+        VisibilityResult shadow = visibility(samplePos, lightDir, shadowDist);
+
         // Full 3-channel vector glass transmittance preserved (stained glass casts colored rays!)
         float3 beamTransmittance = shadow.transmittance * cloudVis;
 
-        if (max(beamTransmittance.r, max(beamTransmittance.g, beamTransmittance.b)) > 0.01) {
-            float depthFade = exp(-t * 0.025);
-            accumulatedBeams += lightRadiance * beamTransmittance * (phase * beamDensity * dt * depthFade * indoorBoost);
-        }
-    }
+        if (max(beamTransmittance.r, max(beamTransmittance.g, beamTransmittance.b)) > 0.005) {
+            // Physical volumetric attenuation + smooth horizon boundary window fade
+            float depthFade = exp(-t * 0.022);
+            float boundaryFade = smoothstep(180.0, 130.0, t);
+            // Smooth near-camera presence boost: evaluated purely on sample distance t, ensuring C1 continuity
+            float nearBoost = 1.0 + 0.30 * exp(-t * 0.08);
+            float weight = dt * depthFade * boundaryFade * nearBoost;
 
-    // Far-field sampling: 3 clustered steps from 24.0m to marchDist
-    if (hasFarField) {
-        const int farSteps = 3;
-        float tFarStart = 24.0;
-        float tFarEnd = marchDist;
-        for (int j = 0; j < farSteps; j++) {
-            float fracFar = (float(j) + 0.3 + dither * 0.5) / float(farSteps);
-            float t = tFarStart * pow(tFarEnd / tFarStart, fracFar);
-            if (t >= tFarEnd) break;
-
-            float dt = (tFarEnd - tFarStart) / float(farSteps) * (t / tFarEnd * 1.5 + 0.5);
-            float3 samplePos = rayOrigin + rayDir * t;
-
-            VisibilityResult shadow = visibility(samplePos, lightDir, 260.0);
-            float3 beamTransmittance = shadow.transmittance * cloudVis;
-
-            if (max(beamTransmittance.r, max(beamTransmittance.g, beamTransmittance.b)) > 0.01) {
-                float depthFade = exp(-t * 0.032);
-                accumulatedBeams += lightRadiance * beamTransmittance * (phase * beamDensity * dt * depthFade);
-            }
+            accumulatedBeams += lightRadiance * beamTransmittance * (phase * beamDensity * weight);
         }
     }
 
