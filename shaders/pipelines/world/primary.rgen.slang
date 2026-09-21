@@ -49,13 +49,13 @@ public PathSegment tracePrimary(PathSegment seg,
         if (payload.hitT < 0.0) {
             if (bounce == 0) {
                 gv_normal = float3(0.0, 0.0, 0.0);
-                gv_albedo = SKY_DIFF_ALBEDO;
+                gv_albedo = ((worldPush.flags & 1u) != 0u) ? (worldPush.waterParams.xyz * 0.15) : SKY_DIFF_ALBEDO;
                 gv_emissive = false;
                 gv_rough = 1.0;
                 gv_hitCamRel = rd * 1.0e6;
                 gv_motionUseRefracted = false;
                 gv_motionObjDisp = float3(0.0, 0.0, 0.0);
-                gv_spec = makeSpecSurface(gv_hitCamRel, gv_normal, 1.0, SKY_SPEC_ALBEDO);
+                gv_spec = makeSpecSurface(gv_hitCamRel, gv_normal, 1.0, ((worldPush.flags & 1u) != 0u) ? float3(0.0) : SKY_SPEC_ALBEDO);
             }
             return terminal;
         }

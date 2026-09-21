@@ -100,7 +100,7 @@ float3 marchUnderwaterLightShafts(float3 rayOrigin, float3 rayDir, float segment
         float3 waterTrans = exp(-sigma_t * (distToSurface + t * 0.85));
 
         // Scattering coefficient calibrated to subtle, physical underwater god rays
-        float3 waterShaftColor = bt709ToAcesCg(float3(0.08, 0.55, 0.90));
+        float3 waterShaftColor = normalize(lerp(float3(0.12, 0.65, 0.95), biomeWaterColor, 0.65)) * 0.75;
         float beamIntensity = phase * 0.000015 * causticVal * beamMod * dt;
         accumulatedShafts += waterShaftColor * lightRadiance * shadowVis * beamIntensity * waterTrans;
     }
@@ -241,7 +241,8 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
             // Underwater ambient ocean horizon (escaped to infinite water depth)
             if (medium.current.water) {
                 float3 biomeWaterColor = worldPush.waterParams.xyz;
-                float3 waterAmbient = biomeWaterColor * (max(celestial.illuminance.g, 0.05) * 0.15 + 0.10) * (day * 0.85 + 0.15);
+                float sunFactor = max(celestial.illuminance.g, 0.05);
+                float3 waterAmbient = biomeWaterColor * (sunFactor * 0.008 + 0.025) * (day * 0.85 + 0.15);
                 bool isPrimaryWaterSegment = ((worldPush.flags & 1u) != 0u && bounce == 0)
                                           || ((worldPush.flags & 1u) == 0u && bounce == 1);
                 if (isPrimaryWaterSegment && (worldPush.flags & 32u) != 0u) {
@@ -279,7 +280,8 @@ public float3 tracePath(PathSegment seg, uint2 pix, uint sampleIndex,
                 // In-scattering along the underwater ray path towards hit geometry:
                 // Naturally scatters the true biome water color into shadows and depth
                 float3 biomeWaterColor = worldPush.waterParams.xyz;
-                float3 waterAmbientColor = biomeWaterColor * (max(celestial.illuminance.g, 0.05) * 0.15 + 0.10) * (day * 0.85 + 0.15);
+                float sunFactor = max(celestial.illuminance.g, 0.05);
+                float3 waterAmbientColor = biomeWaterColor * (sunFactor * 0.008 + 0.025) * (day * 0.85 + 0.15);
                 L += throughput * waterAmbientColor * (1.0 - mediumTransmittance);
             }
             throughput *= mediumTransmittance;
