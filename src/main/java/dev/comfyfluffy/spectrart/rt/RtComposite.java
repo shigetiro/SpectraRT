@@ -1357,8 +1357,8 @@ public final class RtComposite {
             rh = Math.max(2, (int) (height * scale));
         }
 
-        // Only apply giScale when DLSS-RR is active — never compound-downscale Native 1:1, FSR, or TAAU
-        if (rrEnabled && upscaleMode == SpectraRtConfig.UpscalerMode.DLSS_SR && giScale < 0.99f) {
+        // Apply giScale consistently to Super Resolution modes (DLSS, FSR2, TAAU) when giScale < 1.0 (e.g. Half GI mode)
+        if ((rrEnabled || fsr2Enabled) && giScale < 0.99f) {
             rw = Math.max(2, (int) (rw * giScale));
             rh = Math.max(2, (int) (rh * giScale));
         }
@@ -1872,8 +1872,10 @@ public final class RtComposite {
                 if (denoiseActive && denoisePipeline != null && denoiseOutput != null) {
                     try (RtDebugLabels.Scope ignored = RtDebugLabels.scope(ctx, cmd, "spatiotemporal denoise");
                          RtFrameStats.Scope ignoredStats = RtFrameStats.FRAME.stage("frame.denoise")) {
-                        float temporalWeight = Math.clamp(SpectraRtConfig.Rt.Denoise.FFX_TEMPORAL_WEIGHT_MAX.value(), 0.0f, 0.95f);
-                        float alpha = 1.0f - temporalWeight;
+                        // When a temporal upscaler (FSR 2 / TAAU) is active, it handles multi-frame temporal accumulation
+                        // across jitter phases. The pre-upscaler denoiser runs purely in spatial filtering mode (alpha = 1.0f)
+                        // to clean Monte Carlo noise without blending different jitter phases and destroying sharpness.
+                        float alpha = fsr2Path ? 1.0f : (1.0f - Math.clamp(SpectraRtConfig.Rt.Denoise.FFX_TEMPORAL_WEIGHT_MAX.value(), 0.0f, 0.95f));
                         denoisePipeline.dispatch(cmd, renderW, renderH, denoiseOutput, output, gMotion, gDepth, gNormal, alpha);
                         upscaleSource = denoiseOutput;
                     }
@@ -1896,8 +1898,8 @@ public final class RtComposite {
                                 renderH,
                                 displayW,
                                 displayH,
-                                -jitterX,
-                                -jitterY,
+                                SpectraRtJitter.INSTANCE.jitterPixelsX(),
+                                SpectraRtJitter.INSTANCE.jitterPixelsY(),
                                 fovY
                         );
                     }

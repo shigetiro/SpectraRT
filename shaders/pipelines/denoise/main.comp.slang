@@ -43,7 +43,9 @@ void main(uint3 tid : SV_DispatchThreadID) {
 
     bool hasNormal = dot(centerNormal, centerNormal) > 0.1;
 
-    // 1. Spatial 5x5 Cross-Bilateral Filter with Karis Firefly Suppression
+    float centerLuma = luma(centerRaw.rgb);
+
+    // 1. Spatial 5x5 Cross-Bilateral Filter with Karis Firefly Suppression & Texture Edge-Stopping
     float3 sumColor = float3(0.0);
     float sumWeight = 0.0;
 
@@ -63,6 +65,10 @@ void main(uint3 tid : SV_DispatchThreadID) {
             float sampleLuma = luma(c);
             float fireflyWeight = 1.0 / (1.0 + sampleLuma);
 
+            // Luminance edge-stopping: protects high-contrast texture patterns (leaves, bark, masonry) from blur
+            float lumaDiff = abs(sampleLuma - centerLuma);
+            float wLuma = exp(-min(lumaDiff * lumaDiff * 4.0, 16.0));
+
             // Depth edge-stopping (scale-invariant in reversed-Z)
             float wZ = 1.0;
             if (centerDepth > 1.0e-5 && z > 1.0e-5) {
@@ -80,7 +86,10 @@ void main(uint3 tid : SV_DispatchThreadID) {
                 wN = pow(dotN, 8.0);
             }
 
-            float w = wZ * wN * wx * wy * fireflyWeight;
+            // Center sample boost: ensures original high-frequency detail is preserved
+            float centerBoost = (dx == 0 && dy == 0) ? 3.0 : 1.0;
+
+            float w = wZ * wN * wx * wy * fireflyWeight * wLuma * centerBoost;
             sumColor += c * w;
             sumWeight += w;
         }
